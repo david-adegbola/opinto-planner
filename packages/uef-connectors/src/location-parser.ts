@@ -19,6 +19,8 @@ const ONLINE_KEYWORDS = [
   "zoom",
   "teams",
   "online",
+  "virtual",
+  "mooc",
   "etä",
   "remote",
   "verkkototeutus",

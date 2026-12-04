@@ -89,7 +89,7 @@ export default function OnboardingPage() {
     e.preventDefault();
     const normalizedUrl = feedUrl.trim().replace(/^webcal:\/\//i, "https://");
     if (!normalizedUrl || !/^https:\/\//i.test(normalizedUrl)) {
-      setError(`Enter a valid HTTPS ${platformLabel} or ${selectedInstitution.lmsPlatform} .ics URL.`);
+      setError(`Enter a valid HTTPS ${platformLabel} or ${selectedInstitution.lmsPlatform} iCal feed URL.`);
       return;
     }
     setError(null);
@@ -318,7 +318,7 @@ export default function OnboardingPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
                   <Link2 className="h-4 w-4 text-major-accent" />
-                  Connect {selectedInstitution.shortName} ({platformLabel}) `.ics` Feed
+                  Connect {selectedInstitution.shortName} ({platformLabel}) Calendar Feed
                 </div>
                 <span className="whitespace-nowrap rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
                   {selectedInstitution.lmsPlatform}

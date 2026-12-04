@@ -124,6 +124,13 @@ describe("packages/uef-connectors — UEF Metadata Extraction", () => {
       room: "Zoom / Online",
       isOnline: true,
     });
+
+    expect(parseCampusLocation("VIRTUAL", "Suomi 1A (MOOC), syksy KK00EQ35-3009")).toEqual({
+      campus: "online",
+      building: null,
+      room: "VIRTUAL",
+      isOnline: true,
+    });
   });
 });
 
