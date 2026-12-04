@@ -11,12 +11,10 @@ import {
   GitCompareArrows,
   LayoutDashboard,
   LogOut,
-  Moon,
   RotateCcw,
   Settings,
   ShieldCheck,
   Sparkles,
-  Sun,
   X,
 } from "lucide-react";
 import { OpintoMark } from "@/components/OpintoMark";
@@ -59,17 +57,8 @@ const MOBILE_NAV: NavItem[] = [DESKTOP_NAV[0]!, DESKTOP_NAV[2]!, DESKTOP_NAV[3]!
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const {
-    user,
-    overview,
-    isDemoActive,
-    theme,
-    toggleTheme,
-    resetDemoMode,
-    logout,
-    toasts,
-    dismissToast,
-  } = usePlanner();
+  const { user, overview, isDemoActive, resetDemoMode, logout, toasts, dismissToast } =
+    usePlanner();
 
   const totalConflicts = overview?.evaluation.kpis.totalConflictsCount ?? 0;
   const isAdmin = user?.role === "admin";
@@ -190,19 +179,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="truncate text-[11px] text-white/80">{user?.email ?? ""}</div>
             </div>
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white"
-              >
-                {theme === "dark" ? (
-                  <Sun aria-hidden="true" className="h-4 w-4" />
-                ) : (
-                  <Moon aria-hidden="true" className="h-4 w-4" />
-                )}
-              </button>
               <button
                 type="button"
                 onClick={() => void handleLogout()}

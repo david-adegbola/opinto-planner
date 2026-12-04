@@ -11,13 +11,11 @@ import {
   Building2,
   CheckCircle2,
   Link2,
-  Moon,
   RefreshCw,
   RotateCcw,
   Save,
   ShieldCheck,
   Sparkles,
-  Sun,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -45,8 +43,6 @@ function SettingsContent() {
     activeSemester,
     feeds,
     isDemoActive,
-    theme,
-    toggleTheme,
     loadDemoMode,
     resetDemoMode,
     refreshAll,
@@ -301,15 +297,10 @@ function SettingsContent() {
             Settings &amp; Feeds
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Select your Finnish university or UAS, connect `.ics` calendar feeds, upload timetables,
-            and configure travel buffers.
+            Select your Finnish university or UAS, connect calendar feeds, upload timetables, and
+            configure travel buffers.
           </p>
         </div>
-
-        <button type="button" onClick={toggleTheme} className="btn-secondary">
-          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          {theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-        </button>
       </div>
 
       {/* 0. Home Institution & Campus Selector */}

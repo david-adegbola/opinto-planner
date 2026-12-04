@@ -276,8 +276,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
                     Preferences &amp; Functional
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                    Remembers your light/dark theme (<code>opinto_theme</code>) and UI layout
-                    preferences across visits.
+                    Remembers your UI and layout preferences across visits.
                   </p>
                 </div>
                 <input

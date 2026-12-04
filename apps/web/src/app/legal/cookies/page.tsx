@@ -62,7 +62,7 @@ export default function CookiePolicyPage() {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-text-secondary">
-                  Remembers light or dark mode if you enable preference cookies.
+                  Remembers your UI and layout preferences if you enable preference cookies.
                 </td>
               </tr>
             </tbody>
