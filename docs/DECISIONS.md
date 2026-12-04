@@ -35,3 +35,9 @@
 - **Context:** Multiple AI agents and human developers need a reproducible, tamper-resistant verification and release pipeline where no unverified code reaches `main` or production and all checks run inside Docker.
 - **Decision:** Use lightweight Git branching (`main`, `feature/*`, `fix/*`, `refactor/*`, `docs/*`), Conventional Commits, GitHub Actions CI (`.github/workflows/ci.yml`) executing all checks inside Docker containers, multi-stage production `Dockerfile` targets tagged by commit SHA, and staged CD (`.github/workflows/deploy.yml`) with mandatory manual approval for `production`.
 - **Consequences:** Objective CI accountability, repeatable Docker builds, safe rollback via immutable SHA tags, and zero host-runtime drift.
+
+## ADR-007: Figma as UI/UX Prototyping Source of Truth (Supersedes ADR-005 Tool Choice)
+- **Status:** Accepted (User Confirmed 2026-12-04)
+- **Context:** Doop Design MCP was unavailable in the active environment while Figma MCP (`figma_figma`) was connected with full Plugin API and variable/component authoring support on the user's `sufobe` student plan.
+- **Decision:** Use **Figma** (`https://www.figma.com/design/u5aZKwSuHxuovuLHkngcii`) as the official UI/UX prototyping and design-system source of truth, retaining the exact Gen-Z lifestyle aesthetic, Mobbin + Pinterest research workflow, and mandatory prototype-approval gate before implementing `apps/web`.
+- **Consequences:** Design system variables (Light/Dark modes with CSS `var()` syntax), reusable components, and all 7 core screens + Auth/Onboarding across Desktop (`1440px`) and Mobile (`390px`) are directly inspectable and versioned in Figma.
