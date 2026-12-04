@@ -87,19 +87,32 @@ export default function OnboardingPage() {
 
   async function handleConnectFeed(e: React.FormEvent) {
     e.preventDefault();
-    if (!feedUrl.trim() || !activeSemester) {
+    const normalizedUrl = feedUrl.trim().replace(/^webcal:\/\//i, "https://");
+    if (!normalizedUrl || !/^https:\/\//i.test(normalizedUrl)) {
       setError(`Enter a valid HTTPS ${platformLabel} or ${selectedInstitution.lmsPlatform} .ics URL.`);
       return;
     }
     setError(null);
     setBusy(true);
     try {
+      let targetSemesterId = activeSemester?.id;
+      if (!targetSemesterId) {
+        const createdSem = await api.createSemester({
+          name: "Autumn 2026",
+          academicYear: "2026-2027",
+          term: "autumn",
+          institutionId: selectedInstitution.id,
+          targetEcts: 30,
+        });
+        targetSemesterId = createdSem.id;
+      }
+
       await api.createFeed({
-        semesterId: activeSemester.id,
+        semesterId: targetSemesterId,
         institutionId: selectedInstitution.id,
         provider: selectedInstitution.defaultFeedProvider,
         label: feedLabel.trim() || `${selectedInstitution.shortName} ${platformLabel} Feed`,
-        url: feedUrl.trim(),
+        url: normalizedUrl,
       });
       await refreshAll();
       setChosenPath("feed");

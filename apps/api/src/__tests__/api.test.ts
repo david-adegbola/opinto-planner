@@ -89,7 +89,7 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     expect(cookieA).toContain("opinto_session=");
     expect(regA.json().user.email).toBe(emailA);
 
-    // 2. GET /api/auth/me authenticated
+    // 2. GET /api/auth/me authenticated + default semester auto-bootstrapped on register
     const meA = await app.inject({
       method: "GET",
       url: "/api/auth/me",
@@ -97,6 +97,14 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     });
     expect(meA.statusCode).toBe(200);
     expect(meA.json().user.email).toBe(emailA);
+
+    const initialSemsA = await app.inject({
+      method: "GET",
+      url: "/api/semesters",
+      headers: { cookie: cookieA },
+    });
+    expect(initialSemsA.statusCode).toBe(200);
+    expect(initialSemsA.json().semesters.length).toBeGreaterThanOrEqual(1);
 
     // 3. Create a semester as User A
     const semRes = await app.inject({
@@ -667,7 +675,7 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     expect(exportRes.statusCode).toBe(200);
     const exported = exportRes.json();
     expect(exported.user.email).toBe(email);
-    expect(exported.semesters).toHaveLength(1);
+    expect(exported.semesters.length).toBeGreaterThanOrEqual(2);
     expect(exported.calendarFeeds).toHaveLength(1);
     expect(exported.calendarFeeds[0].maskedUrl).toBe("https://lukkarit.uef.fi/ical/••••4321");
     expect(exported.consentRecords).toHaveLength(1);

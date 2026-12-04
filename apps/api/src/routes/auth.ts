@@ -199,6 +199,33 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
       return reply.code(500).send({ error: "InternalError", message: "Failed to create account." });
     }
 
+    // Bootstrap a default active semester + baseline scenario so onboarding/feeds work immediately
+    const [defaultSemester] = await db
+      .insert(semesters)
+      .values({
+        userId: created.id,
+        institutionId: created.homeInstitutionId,
+        name: "Autumn 2026",
+        academicYear: "2026-2027",
+        term: "autumn",
+        targetEcts: "30.0",
+        periodsJson: [],
+        isActive: true,
+        isDemo: false,
+      })
+      .returning();
+
+    if (defaultSemester) {
+      await db.insert(scenarios).values({
+        semesterId: defaultSemester.id,
+        userId: created.id,
+        name: "Current Plan",
+        description: "Default baseline semester plan.",
+        isActive: true,
+        isBaseline: true,
+      });
+    }
+
     const { rawToken, expiresAt } = await createOneTimeToken(
       db,
       created.id,

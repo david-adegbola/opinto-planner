@@ -385,6 +385,20 @@ export const api = {
     return Array.isArray(res) ? res : res.semesters;
   },
 
+  async createSemester(payload: {
+    name: string;
+    academicYear: string;
+    term: "autumn" | "spring" | "summer";
+    institutionId?: string;
+    targetEcts?: number;
+  }): Promise<Semester> {
+    const res = await request<{ semester: Semester } | Semester>("/api/semesters", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return "semester" in res ? res.semester : res;
+  },
+
   async getSemesterOverview(
     semesterId: string,
     scenarioId?: string,
