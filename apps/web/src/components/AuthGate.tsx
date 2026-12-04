@@ -31,18 +31,18 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
-        <div className="bento-card-xl w-full max-w-lg p-8 text-center">
+        <div className="bento-card-xl w-full max-w-xl p-8 text-center sm:p-10">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-sidebar text-[#CBE0D2]">
             <Trees className="h-6 w-6" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-semibold text-text-primary">
             UEF Intelligent Course Planner
           </h1>
-          <p className="mt-2 text-sm text-text-secondary">
-            Sign in to view your Sustainable Forest Bioeconomy + Data Science timetable, or launch
-            the Joensuu Demo Semester in one click.
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-text-secondary">
+            Sign in to manage your UEF major &amp; minor timetable, or launch the Joensuu Demo
+            Semester in one click.
           </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <button
               type="button"
               disabled={loadingDemo}
@@ -53,8 +53,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               }}
               className="btn-primary"
             >
-              <Sparkles className="h-4 w-4" />
-              {loadingDemo ? "Loading Demo…" : "Explore with UEF Joensuu Demo Data"}
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span>{loadingDemo ? "Loading Demo…" : "Launch Joensuu Demo"}</span>
             </button>
             <Link href="/login" className="btn-secondary">
               Sign In / Register
