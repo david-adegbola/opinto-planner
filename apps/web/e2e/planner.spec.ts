@@ -1,0 +1,160 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function launchDemoAndWaitForDashboard(page: Page) {
+  await page.goto("/");
+  const launchBtn = page.getByRole("button", { name: /Launch Joensuu Demo/i });
+  await expect(launchBtn).toBeVisible();
+  await launchBtn.click();
+  await expect(page.getByRole("heading", { name: /Conflict Spotlight/i })).toBeVisible();
+}
+
+test.describe("UEF Intelligent Course Planner E2E", () => {
+  test("1. AuthGate renders cleanly without button wrapping and launches Joensuu Demo", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
+    await page.goto("/");
+
+    const htmlLang = await page.locator("html").getAttribute("lang");
+    expect(htmlLang).toBe("en");
+    await expect(page.locator("main")).toBeVisible();
+
+    const demoButton = page.getByRole("button", { name: /Launch Joensuu Demo/i });
+    const signInLink = page.getByRole("link", { name: /Sign In \/ Register/i });
+    await expect(demoButton).toBeVisible();
+    await expect(signInLink).toBeVisible();
+
+    // Verify neither CTA wraps onto multiple lines
+    const demoBox = await demoButton.boundingBox();
+    const signInBox = await signInLink.boundingBox();
+    expect(demoBox).not.toBeNull();
+    expect(signInBox).not.toBeNull();
+    expect(demoBox!.height).toBeLessThanOrEqual(52);
+    expect(signInBox!.height).toBeLessThanOrEqual(52);
+
+    await demoButton.click();
+
+    await expect(page.getByText(/Demo Data · UEF Joensuu/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Conflict Spotlight/i })).toBeVisible();
+    await expect(page.locator("main")).toBeVisible();
+    expect(pageErrors).toHaveLength(0);
+  });
+
+  test("2. All 7 core pages load with zero pageerror exceptions and proper landmarks", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
+    await launchDemoAndWaitForDashboard(page);
+
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+
+    const routes: Array<{ path: string; heading: RegExp }> = [
+      { path: "/", heading: /Conflict Spotlight/i },
+      { path: "/courses", heading: /My Courses/i },
+      { path: "/timetable", heading: /Timetable/i },
+      { path: "/conflicts", heading: /Conflict Centre/i },
+      { path: "/scenarios", heading: /Scenario Planner/i },
+      { path: "/semester", heading: /Semester Planner/i },
+      { path: "/settings", heading: /Settings/i },
+    ];
+
+    for (const route of routes) {
+      await page.goto(route.path);
+      await expect(page.locator("main")).toBeVisible();
+      await expect(page.getByRole("heading", { name: route.heading }).first()).toBeVisible();
+    }
+
+    expect(pageErrors).toHaveLength(0);
+    expect(consoleErrors).toHaveLength(0);
+  });
+
+  test("3. Scenario Planner compares Baseline vs Conflict-Free and creates a cloned scenario", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
+    await launchDemoAndWaitForDashboard(page);
+
+    // Ensure clean seeded demo state before scenario creation
+    const resetRes = await page.request.post("/api/demo/reset");
+    expect(resetRes.ok()).toBeTruthy();
+
+    await page.goto("/scenarios");
+    await expect(page.getByRole("heading", { name: /Scenario Planner/i })).toBeVisible();
+
+    // Baseline and comparison cards
+    await expect(page.getByText("Baseline", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/Changes vs\. Baseline/i).first()).toBeVisible();
+    await expect(page.getByText(/Recommended · 0 Critical/i).first()).toBeVisible();
+
+    // Create a new cloned scenario
+    const uniqueName = `E2E Clone ${Date.now().toString().slice(-4)}`;
+    await page.getByRole("button", { name: /New Scenario/i }).click();
+    await expect(page.getByRole("heading", { name: /Create New Scenario/i })).toBeVisible();
+
+    await page.getByPlaceholder(/Scenario B/i).fill(uniqueName);
+    await page.getByPlaceholder(/Resolves Tuesday GIS Lab overlap/i).fill("Automated E2E verification");
+    await page.getByRole("button", { name: /^Create Scenario$/i }).click();
+
+    await expect(page.getByRole("heading", { name: uniqueName })).toBeVisible();
+
+    // Reset demo data so repeated runs stay clean
+    await page.request.post("/api/demo/reset");
+    expect(pageErrors).toHaveLength(0);
+  });
+
+  test("4. Conflict Centre displays deterministic analysis, Evidence & Provenance box, and ranked compromises", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
+    await launchDemoAndWaitForDashboard(page);
+    await page.goto("/conflicts");
+
+    await expect(page.getByRole("heading", { name: /Conflict Centre/i })).toBeVisible();
+    await expect(page.getByText(/Evidence & Provenance Basis/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Deterministic Compromise Options/i }),
+    ).toBeVisible();
+    await expect(page.getByText("Option #1", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Preview in Scenario Planner/i }).first()).toBeVisible();
+
+    expect(pageErrors).toHaveLength(0);
+  });
+
+  test("5. Mobile viewport (390x844) renders floating bottom pill navigation with no horizontal overflow", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launchDemoAndWaitForDashboard(page);
+
+    const mobileNav = page.getByRole("navigation", { name: /Mobile navigation/i });
+    await expect(mobileNav).toBeVisible();
+    await expect(mobileNav.getByRole("link", { name: /Today/i })).toBeVisible();
+    await expect(mobileNav.getByRole("link", { name: /Schedule/i })).toBeVisible();
+    await expect(mobileNav.getByRole("link", { name: /Conflicts/i })).toBeVisible();
+    await expect(mobileNav.getByRole("link", { name: /Scenarios/i })).toBeVisible();
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 2);
+
+    expect(pageErrors).toHaveLength(0);
+  });
+});

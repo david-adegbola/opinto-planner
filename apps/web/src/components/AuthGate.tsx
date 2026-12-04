@@ -12,7 +12,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <main className="flex min-h-screen items-center justify-center bg-canvas px-4">
         <div className="bento-card flex max-w-sm flex-col items-center gap-3 p-8 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-sidebar text-[#CBE0D2]">
             <Trees className="h-6 w-6 animate-pulse" />
@@ -24,13 +24,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             Evaluating courses, rooms, and Europe/Helsinki timetable windows.
           </p>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
+      <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
         <div className="bento-card-xl w-full max-w-xl p-8 text-center sm:p-10">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-sidebar text-[#CBE0D2]">
             <Trees className="h-6 w-6" />
@@ -61,7 +61,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 

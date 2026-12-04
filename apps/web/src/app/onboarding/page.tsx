@@ -62,7 +62,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
       <div className="bento-card-xl w-full max-w-2xl p-6 sm:p-10">
         {/* Stepper Header */}
         <div className="flex items-center justify-between gap-4">
@@ -275,6 +275,6 @@ export default function OnboardingPage() {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

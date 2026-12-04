@@ -48,7 +48,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 lg:px-8">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 lg:px-8">
       <div className="bento-card-xl grid w-full max-w-5xl overflow-hidden lg:grid-cols-12">
         {/* Left Editorial Deep Pine Panel */}
         <div className="flex flex-col justify-between bg-sidebar p-8 text-text-on-dark lg:col-span-5 lg:p-10">
@@ -234,6 +234,6 @@ export default function RegisterPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

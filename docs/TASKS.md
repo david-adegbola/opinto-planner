@@ -40,6 +40,6 @@
 - [x] Verify mobile responsiveness & provenance/demo badges across all screens
 
 ## Phase 5: Verification, QA Review & Hardening
-- [ ] Run containerised Playwright E2E test suite
-- [ ] Perform reviewer-mode security, accessibility, and design-parity audit
-- [ ] Verify production Docker builds and update `docs/STATUS.md`
+- [x] Run containerised Playwright E2E test suite
+- [x] Perform reviewer-mode security, accessibility, and design-parity audit
+- [x] Verify production Docker builds and update `docs/STATUS.md`

@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 :root {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
   --color-bg-canvas: #faf8f3;
   --color-bg-surface: #ffffff;
   --color-bg-subtle: #f3efe6;
