@@ -240,10 +240,14 @@ export default function OnboardingPage() {
                   compact
                 />
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-text-primary">
+                  <label
+                    htmlFor="onboarding-home-campus"
+                    className="mb-1 block text-xs font-semibold text-text-primary"
+                  >
                     Home Campus
                   </label>
                   <select
+                    id="onboarding-home-campus"
                     value={selectedCampus}
                     onChange={(e) => void handleCampusChange(e.target.value)}
                     className="input-field"
@@ -281,7 +285,10 @@ export default function OnboardingPage() {
             </div>
 
             {error && (
-              <div className="rounded-[12px] border border-critical/30 bg-critical-bg px-3.5 py-2.5 text-xs font-medium text-critical">
+              <div
+                role="alert"
+                className="rounded-[12px] border border-critical/30 bg-critical-bg px-3.5 py-2.5 text-xs font-medium text-critical"
+              >
                 {error}
               </div>
             )}
@@ -335,6 +342,7 @@ export default function OnboardingPage() {
                 <input
                   value={feedLabel}
                   onChange={(e) => setFeedLabel(e.target.value)}
+                  aria-label="Calendar feed label"
                   placeholder={`${selectedInstitution.shortName} ${platformLabel}`}
                   className="input-field sm:col-span-1"
                 />
@@ -342,6 +350,7 @@ export default function OnboardingPage() {
                   type="url"
                   value={feedUrl}
                   onChange={(e) => setFeedUrl(e.target.value)}
+                  aria-label="Calendar feed HTTPS URL"
                   placeholder={`https://${exampleHost}/...`}
                   className="input-field sm:col-span-2"
                 />

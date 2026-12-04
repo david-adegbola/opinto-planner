@@ -27,6 +27,7 @@ import {
   getMondayOfIsoDate,
   toHelsinkiDateKey,
 } from "@/lib/format";
+import { useAccessibleDialog } from "@/lib/useAccessibleDialog";
 
 type ViewMode = "week" | "month" | "agenda";
 type RoleFilter = "all" | "major" | "minor" | "conflicts";
@@ -51,6 +52,9 @@ function TimetableContent() {
   const [weekOffset, setWeekOffset] = useState(0);
   const [mobileDayIdx, setMobileDayIdx] = useState(0);
   const [selectedSession, setSelectedSession] = useState<TeachingSession | null>(null);
+  const sessionDialogRef = useAccessibleDialog(Boolean(selectedSession), () =>
+    setSelectedSession(null),
+  );
 
   const coursesById = useMemo(
     () => new Map((overview?.courses ?? []).map((c) => [c.id, c])),
@@ -260,6 +264,7 @@ function TimetableContent() {
                   <button
                     key={dayKey}
                     type="button"
+                    aria-pressed={mobileDayIdx === idx}
                     onClick={() => setMobileDayIdx(idx)}
                     className={`rounded-[12px] border p-2 text-center transition ${
                       mobileDayIdx === idx
@@ -518,8 +523,19 @@ function TimetableContent() {
 
       {/* Click-to-Inspect Session Popover Modal */}
       {selectedSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
-          <div className="bento-card-xl w-full max-w-md p-6">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          onClick={() => setSelectedSession(null)}
+        >
+          <div
+            ref={sessionDialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="session-detail-title"
+            className="bento-card-xl w-full max-w-md p-6 focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 {coursesById.get(selectedSession.courseId) && (
@@ -528,7 +544,10 @@ function TimetableContent() {
                     programmeName={coursesById.get(selectedSession.courseId)!.programmeName}
                   />
                 )}
-                <h2 className="mt-2 font-display text-xl font-semibold text-text-primary">
+                <h2
+                  id="session-detail-title"
+                  className="mt-2 font-display text-xl font-semibold text-text-primary"
+                >
                   {selectedSession.title}
                 </h2>
               </div>
@@ -536,9 +555,9 @@ function TimetableContent() {
                 type="button"
                 onClick={() => setSelectedSession(null)}
                 aria-label="Close session details"
-                className="rounded-lg p-1.5 text-text-secondary hover:bg-subtle"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary hover:bg-subtle"
               >
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
 

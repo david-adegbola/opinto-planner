@@ -98,7 +98,10 @@ export function InstitutionPicker({
 
       {/* Search Input */}
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary"
+        />
         <input
           type="search"
           value={query}
@@ -109,9 +112,13 @@ export function InstitutionPicker({
         />
       </div>
 
+      <div className="sr-only" aria-live="polite">
+        {filtered.length} {filtered.length === 1 ? "institution" : "institutions"} available
+      </div>
+
       {/* Institution List */}
       <div
-        role="listbox"
+        role="group"
         aria-label="Finnish higher education institutions"
         className={`${maxHeightClass} divide-y divide-border-default overflow-y-auto rounded-[14px] border border-border-default bg-canvas/60`}
       >
@@ -128,8 +135,7 @@ export function InstitutionPicker({
               <button
                 key={inst.id}
                 type="button"
-                role="option"
-                aria-selected={isSelected}
+                aria-pressed={isSelected}
                 onClick={() => onChange(inst)}
                 className={`flex w-full items-center justify-between gap-2 text-left transition ${
                   compact ? "px-3 py-2" : "px-3.5 py-2.5"

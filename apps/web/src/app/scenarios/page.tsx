@@ -15,6 +15,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge, ResolvedBadge, SeverityBadge } from "@/components/Badges";
 import { api } from "@/lib/api";
+import { useAccessibleDialog } from "@/lib/useAccessibleDialog";
 
 export default function ScenariosPage() {
   return (
@@ -34,6 +35,7 @@ function ScenariosContent() {
   const [newDesc, setNewDesc] = useState("");
   const [cloneFromId, setCloneFromId] = useState("");
   const [creating, setCreating] = useState(false);
+  const createDialogRef = useAccessibleDialog(showCreate, () => setShowCreate(false));
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [serverComparisons, setServerComparisons] = useState<ScenarioComparison[] | null>(null);
 
@@ -417,25 +419,42 @@ function ScenariosContent() {
 
       {/* Create Scenario Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
-          <div className="bento-card-xl w-full max-w-md p-6">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          onClick={() => setShowCreate(false)}
+        >
+          <div
+            ref={createDialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-scenario-title"
+            className="bento-card-xl w-full max-w-md p-6 focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-semibold text-text-primary">
+              <h2
+                id="create-scenario-title"
+                className="font-display text-xl font-semibold text-text-primary"
+              >
                 Create New Scenario
               </h2>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-text-secondary hover:bg-subtle"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary hover:bg-subtle"
               >
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleCreateScenario} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold">Scenario Name</label>
+                <label htmlFor="scenario-name-input" className="mb-1 block text-xs font-semibold">
+                  Scenario Name
+                </label>
                 <input
+                  id="scenario-name-input"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -444,8 +463,11 @@ function ScenariosContent() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">Description (optional)</label>
+                <label htmlFor="scenario-desc-input" className="mb-1 block text-xs font-semibold">
+                  Description (optional)
+                </label>
                 <input
+                  id="scenario-desc-input"
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
                   placeholder="Resolves Tuesday GIS Lab overlap"
@@ -453,8 +475,11 @@ function ScenariosContent() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">Clone Selections From</label>
+                <label htmlFor="scenario-clone-select" className="mb-1 block text-xs font-semibold">
+                  Clone Selections From
+                </label>
                 <select
+                  id="scenario-clone-select"
                   value={cloneFromId}
                   onChange={(e) => setCloneFromId(e.target.value)}
                   className="input-field"

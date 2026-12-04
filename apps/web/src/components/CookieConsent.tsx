@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Cookie, Lock, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { useAccessibleDialog } from "@/lib/useAccessibleDialog";
 import { api } from "@/lib/api";
 
 export const COOKIE_CONSENT_NAME = "opinto_cookie_consent";
@@ -71,6 +72,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
   // Draft toggle state for modal
   const [draftPreferences, setDraftPreferences] = useState(false);
   const [draftAnalytics, setDraftAnalytics] = useState(false);
+  const dialogRef = useAccessibleDialog(modalOpen, () => setModalOpen(false));
 
   useEffect(() => {
     const existing = readConsentCookie();
@@ -171,25 +173,25 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
             </div>
 
             {/* Equal-prominence buttons — zero dark patterns */}
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:mt-4 sm:gap-2">
+            <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:mt-4 sm:grid-cols-3 sm:gap-2">
               <button
                 type="button"
                 onClick={() => saveConsent({ preferences: true, analytics: true })}
-                className="btn-primary w-full px-2 py-1.5 text-[11px] sm:px-3 sm:py-2 sm:text-xs"
+                className="btn-primary w-full whitespace-normal px-2.5 py-2 text-center text-xs"
               >
                 Accept All
               </button>
               <button
                 type="button"
                 onClick={() => saveConsent({ preferences: false, analytics: false })}
-                className="btn-secondary w-full px-2 py-1.5 text-[11px] sm:px-3 sm:py-2 sm:text-xs"
+                className="btn-secondary w-full whitespace-normal px-2.5 py-2 text-center text-xs"
               >
                 Reject Non-Essential
               </button>
               <button
                 type="button"
                 onClick={openPreferences}
-                className="btn-secondary w-full px-2 py-1.5 text-[11px] sm:px-3 sm:py-2 sm:text-xs"
+                className="btn-secondary w-full whitespace-normal px-2.5 py-2 text-center text-xs"
               >
                 Manage Preferences
               </button>
@@ -205,11 +207,13 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
           onClick={() => setModalOpen(false)}
         >
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="cookie-prefs-title"
             data-testid="cookie-preferences-modal"
-            className="bento-card-xl w-full max-w-lg bg-surface p-6 shadow-floating-nav"
+            className="bento-card-xl w-full max-w-lg bg-surface p-6 shadow-floating-nav focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -233,9 +237,9 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close cookie preferences"
-                className="rounded-lg p-1.5 text-text-secondary transition hover:bg-subtle hover:text-text-primary"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition hover:bg-subtle hover:text-text-primary"
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
 
@@ -368,7 +372,7 @@ export function LegalFooterLinks({
   const { openPreferences } = useCookieConsent();
   const baseClass =
     variant === "dark"
-      ? "text-white/60 hover:text-white transition-colors"
+      ? "text-white/80 hover:text-white transition-colors"
       : "text-text-secondary hover:text-text-primary transition-colors";
 
   return (

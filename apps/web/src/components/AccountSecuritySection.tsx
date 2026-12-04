@@ -20,6 +20,7 @@ import { api, type AuthSessionDto } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
 import { useCookieConsent } from "@/components/CookieConsent";
 import { formatRelativeTime } from "@/lib/format";
+import { useAccessibleDialog } from "@/lib/useAccessibleDialog";
 
 export function AccountSecuritySection() {
   const router = useRouter();
@@ -50,6 +51,7 @@ export function AccountSecuritySection() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteDialogRef = useAccessibleDialog(deleteModalOpen, () => setDeleteModalOpen(false));
 
   const loadSessions = useCallback(async () => {
     setLoadingSessions(true);
@@ -461,15 +463,17 @@ export function AccountSecuritySection() {
           onClick={() => setDeleteModalOpen(false)}
         >
           <div
+            ref={deleteDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-account-title"
-            className="bento-card-xl w-full max-w-md bg-surface p-6 shadow-floating-nav"
+            className="bento-card-xl w-full max-w-md bg-surface p-6 shadow-floating-nav focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2 text-critical">
-                <ShieldAlert className="h-5 w-5" />
+                <ShieldAlert aria-hidden="true" className="h-5 w-5" />
                 <h3 id="delete-account-title" className="font-display text-lg font-semibold">
                   Confirm Account Deletion
                 </h3>
@@ -478,9 +482,9 @@ export function AccountSecuritySection() {
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1 text-text-secondary hover:bg-subtle"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary hover:bg-subtle"
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-text-secondary">

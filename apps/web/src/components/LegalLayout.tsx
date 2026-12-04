@@ -38,6 +38,12 @@ export function LegalLayout({
 
   return (
     <div className="min-h-screen bg-canvas text-text-primary">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[12px] focus:bg-sidebar focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-floating-nav"
+      >
+        Skip to main content
+      </a>
       {/* Top Editorial Header */}
       <header className="border-b border-border-default bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
@@ -77,7 +83,11 @@ export function LegalLayout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-6xl px-4 py-8 focus:outline-none sm:px-6 lg:px-8 lg:py-12"
+      >
         {/* Legal Document Switcher Tabs */}
         <nav
           aria-label="Legal documents"
@@ -90,13 +100,14 @@ export function LegalLayout({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={`inline-flex items-center gap-2 rounded-[12px] border px-3.5 py-2 text-xs font-semibold transition ${
                   active
                     ? "border-sidebar bg-sidebar text-text-on-dark"
                     : "border-border-default bg-surface text-text-secondary hover:bg-subtle hover:text-text-primary"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                 {item.label}
               </Link>
             );

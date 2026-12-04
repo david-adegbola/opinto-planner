@@ -29,6 +29,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge, ProvenanceBadge, RoleBadge, SeverityBadge } from "@/components/Badges";
 import { api } from "@/lib/api";
+import { useAccessibleDialog } from "@/lib/useAccessibleDialog";
 
 type CourseFilter = "all" | "major" | "minor" | "conflicts";
 
@@ -123,10 +124,15 @@ function CoursesContent() {
       {/* Search + Filter Pills */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary"
+          />
           <input
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search courses by code or title"
             placeholder="Search by code or title…"
             className="input-field pl-10"
           />
@@ -416,6 +422,7 @@ function CourseEditorDrawer({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const drawerRef = useAccessibleDialog(true, onClose);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -456,15 +463,29 @@ function CourseEditorDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-      <div className="flex h-full w-full max-w-md flex-col justify-between overflow-y-auto bg-surface p-6 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        ref={drawerRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-course-drawer-title"
+        className="flex h-full w-full max-w-md flex-col justify-between overflow-y-auto bg-surface p-6 shadow-2xl focus:outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div>
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className="font-metric text-xs font-bold text-text-secondary">
                 {course.code}
               </span>
-              <h2 className="font-display text-xl font-semibold text-text-primary">
+              <h2
+                id="edit-course-drawer-title"
+                className="font-display text-xl font-semibold text-text-primary"
+              >
                 Edit Course &amp; Verified Policies
               </h2>
             </div>
@@ -472,22 +493,28 @@ function CourseEditorDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close drawer"
-              className="rounded-lg p-1.5 text-text-secondary hover:bg-subtle"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary hover:bg-subtle"
             >
-              <X className="h-5 w-5" />
+              <X aria-hidden="true" className="h-5 w-5" />
             </button>
           </div>
 
           {error && (
-            <div className="mt-4 rounded-[12px] border border-critical/30 bg-critical-bg p-3 text-xs font-medium text-critical">
+            <div
+              role="alert"
+              className="mt-4 rounded-[12px] border border-critical/30 bg-critical-bg p-3 text-xs font-medium text-critical"
+            >
               {error}
             </div>
           )}
 
           <form id="edit-course-form" onSubmit={handleSave} className="mt-5 space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold">Course Title</label>
+              <label htmlFor="edit-course-title" className="mb-1 block text-xs font-semibold">
+                Course Title
+              </label>
               <input
+                id="edit-course-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -497,8 +524,11 @@ function CourseEditorDrawer({
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold">ECTS</label>
+                <label htmlFor="edit-course-ects" className="mb-1 block text-xs font-semibold">
+                  ECTS
+                </label>
                 <input
+                  id="edit-course-ects"
                   type="number"
                   step="0.5"
                   min="0"
@@ -508,8 +538,11 @@ function CourseEditorDrawer({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">Role</label>
+                <label htmlFor="edit-course-role" className="mb-1 block text-xs font-semibold">
+                  Role
+                </label>
                 <select
+                  id="edit-course-role"
                   value={role}
                   onChange={(e) => setRole(e.target.value as CourseRole)}
                   className="input-field"
@@ -521,8 +554,11 @@ function CourseEditorDrawer({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">Campus</label>
+                <label htmlFor="edit-course-campus" className="mb-1 block text-xs font-semibold">
+                  Campus
+                </label>
                 <select
+                  id="edit-course-campus"
                   value={campus}
                   onChange={(e) => setCampus(e.target.value as Campus)}
                   className="input-field"
@@ -539,10 +575,14 @@ function CourseEditorDrawer({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="edit-course-host-institution"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Host Institution (RIPA / Cross-Study)
               </label>
               <select
+                id="edit-course-host-institution"
                 value={institutionId}
                 onChange={(e) => {
                   const nextId = e.target.value;
@@ -587,8 +627,14 @@ function CourseEditorDrawer({
 
               <div className="mt-3 space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold">Attendance Policy</label>
+                  <label
+                    htmlFor="edit-course-attendance"
+                    className="mb-1 block text-xs font-semibold"
+                  >
+                    Attendance Policy
+                  </label>
                   <select
+                    id="edit-course-attendance"
                     value={attendancePolicy}
                     onChange={(e) => setAttendancePolicy(e.target.value as AttendancePolicy)}
                     className="input-field"
@@ -601,8 +647,14 @@ function CourseEditorDrawer({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold">Recordings</label>
+                    <label
+                      htmlFor="edit-course-recordings"
+                      className="mb-1 block text-xs font-semibold"
+                    >
+                      Recordings
+                    </label>
                     <select
+                      id="edit-course-recordings"
                       value={recordingsAvailable}
                       onChange={(e) => setRecordingsAvailable(e.target.value as AvailabilityFlag)}
                       className="input-field"
@@ -613,8 +665,14 @@ function CourseEditorDrawer({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold">Remote / Zoom</label>
+                    <label
+                      htmlFor="edit-course-remote"
+                      className="mb-1 block text-xs font-semibold"
+                    >
+                      Remote / Zoom
+                    </label>
                     <select
+                      id="edit-course-remote"
                       value={remoteAvailable}
                       onChange={(e) => setRemoteAvailable(e.target.value as AvailabilityFlag)}
                       className="input-field"
@@ -629,10 +687,14 @@ function CourseEditorDrawer({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="edit-course-coordinator"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Coordinator Email (optional)
               </label>
               <input
+                id="edit-course-coordinator"
                 type="email"
                 value={coordinatorEmail}
                 onChange={(e) => setCoordinatorEmail(e.target.value)}
@@ -695,6 +757,7 @@ function AddCourseModal({
   const [period, setPeriod] = useState<AcademicPeriodId>("P1");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const modalRef = useAccessibleDialog(true, onClose);
 
   const campusOptions = useMemo(
     () => buildCampusOptionsForInstitution(institutionId || homeInstitutionId, campus),
@@ -734,22 +797,41 @@ function AddCourseModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
-      <div className="bento-card-xl w-full max-w-lg p-6">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-course-modal-title"
+        className="bento-card-xl w-full max-w-lg p-6 focus:outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-semibold text-text-primary">Add Course</h2>
+          <h2
+            id="add-course-modal-title"
+            className="font-display text-xl font-semibold text-text-primary"
+          >
+            Add Course
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-text-secondary hover:bg-subtle"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-text-secondary hover:bg-subtle"
           >
-            <X className="h-5 w-5" />
+            <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mt-3 rounded-[12px] border border-critical/30 bg-critical-bg p-3 text-xs font-medium text-critical">
+          <div
+            role="alert"
+            className="mt-3 rounded-[12px] border border-critical/30 bg-critical-bg p-3 text-xs font-medium text-critical"
+          >
             {error}
           </div>
         )}
@@ -757,8 +839,11 @@ function AddCourseModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold">Course Code</label>
+              <label htmlFor="add-course-code" className="mb-1 block text-xs font-semibold">
+                Course Code
+              </label>
               <input
+                id="add-course-code"
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
@@ -767,8 +852,11 @@ function AddCourseModal({
               />
             </div>
             <div className="col-span-2">
-              <label className="mb-1 block text-xs font-semibold">Course Title</label>
+              <label htmlFor="add-course-title" className="mb-1 block text-xs font-semibold">
+                Course Title
+              </label>
               <input
+                id="add-course-title"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -780,8 +868,11 @@ function AddCourseModal({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold">ECTS</label>
+              <label htmlFor="add-course-ects" className="mb-1 block text-xs font-semibold">
+                ECTS
+              </label>
               <input
+                id="add-course-ects"
                 type="number"
                 step="0.5"
                 min="0"
@@ -791,8 +882,11 @@ function AddCourseModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">Role</label>
+              <label htmlFor="add-course-role" className="mb-1 block text-xs font-semibold">
+                Role
+              </label>
               <select
+                id="add-course-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as CourseRole)}
                 className="input-field"
@@ -804,8 +898,11 @@ function AddCourseModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">Period</label>
+              <label htmlFor="add-course-period" className="mb-1 block text-xs font-semibold">
+                Period
+              </label>
               <select
+                id="add-course-period"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value as AcademicPeriodId)}
                 className="input-field"
@@ -818,8 +915,11 @@ function AddCourseModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">Campus</label>
+              <label htmlFor="add-course-campus" className="mb-1 block text-xs font-semibold">
+                Campus
+              </label>
               <select
+                id="add-course-campus"
                 value={campus}
                 onChange={(e) => setCampus(e.target.value as Campus)}
                 className="input-field"
@@ -834,10 +934,14 @@ function AddCourseModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label
+              htmlFor="add-course-host-institution"
+              className="mb-1 block text-xs font-semibold"
+            >
               Host Institution (RIPA / Cross-Study, optional)
             </label>
             <select
+              id="add-course-host-institution"
               value={institutionId}
               onChange={(e) => {
                 const nextId = e.target.value;

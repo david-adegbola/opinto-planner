@@ -193,6 +193,7 @@ function ConflictsContent() {
                   <button
                     key={cg.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedId(cg.id)}
                     className={`w-full rounded-[18px] border p-4 text-left transition ${
                       isSelected

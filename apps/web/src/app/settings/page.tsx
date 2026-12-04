@@ -441,7 +441,10 @@ function SettingsContent() {
             </ol>
 
             {feedError && (
-              <div className="rounded-[10px] border border-critical/30 bg-critical-bg p-2.5 text-xs font-medium text-critical">
+              <div
+                role="alert"
+                className="rounded-[10px] border border-critical/30 bg-critical-bg p-2.5 text-xs font-medium text-critical"
+              >
                 {feedError}
               </div>
             )}
@@ -464,6 +467,7 @@ function SettingsContent() {
               <input
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
+                aria-label="Calendar feed label"
                 placeholder={`Label (e.g. ${selectedInstitution.shortName} Autumn)`}
                 className="input-field sm:col-span-2"
               />
@@ -473,6 +477,7 @@ function SettingsContent() {
               required
               value={url}
               onChange={(e) => setUrl(e.target.value)}
+              aria-label="Calendar feed HTTPS URL"
               placeholder={`https://${exampleHost}/...`}
               className="input-field font-metric"
             />
@@ -600,8 +605,11 @@ function SettingsContent() {
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold">Same-Campus (min)</label>
+                <label htmlFor="same-campus-buffer" className="mb-1 block text-xs font-semibold">
+                  Same-Campus (min)
+                </label>
                 <input
+                  id="same-campus-buffer"
                   type="number"
                   min={5}
                   max={45}
@@ -611,8 +619,11 @@ function SettingsContent() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">Cross-Campus (min)</label>
+                <label htmlFor="cross-campus-buffer" className="mb-1 block text-xs font-semibold">
+                  Cross-Campus (min)
+                </label>
                 <input
+                  id="cross-campus-buffer"
                   type="number"
                   min={60}
                   max={240}

@@ -106,6 +106,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-canvas text-text-primary lg:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[12px] focus:bg-sidebar focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-floating-nav"
+      >
+        Skip to main content
+      </a>
+
       {/* Persistent Desktop Left Navigation Rail (248px) */}
       <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[248px] lg:shrink-0 lg:flex-col lg:justify-between lg:bg-sidebar lg:px-4 lg:py-6 lg:text-text-on-dark">
         <div className="space-y-6">
@@ -118,7 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="font-display text-lg font-semibold leading-tight text-white">
                 Opinto Planner
               </div>
-              <div className="truncate text-[11px] font-medium text-white/65">
+              <div className="truncate text-[11px] font-medium text-white/80">
                 {brandSubtitle}
               </div>
             </div>
@@ -135,19 +142,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={`group flex items-center justify-between rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
                       ? "bg-white/14 text-white"
-                      : "text-white/75 hover:bg-white/8 hover:text-white"
+                      : "text-white/80 hover:bg-white/8 hover:text-white"
                   }`}
                 >
                   <span className="flex items-center gap-3">
-                    <Icon className="h-4 w-4 shrink-0 opacity-90" />
+                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0 opacity-90" />
                     <span>{item.label}</span>
                   </span>
                   {item.showConflictCount && totalConflicts > 0 && (
-                    <span className="font-metric inline-flex min-w-[22px] items-center justify-center rounded-full bg-[#D94A2B] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                    <span className="font-metric inline-flex min-w-[22px] items-center justify-center rounded-full bg-critical px-1.5 py-0.5 text-[11px] font-bold text-white">
                       {totalConflicts}
+                      <span className="sr-only">
+                        {totalConflicts === 1 ? " conflict" : " conflicts"}
+                      </span>
                     </span>
                   )}
                 </Link>
@@ -183,26 +194,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="truncate text-xs font-semibold text-white">
                 {user?.displayName ?? "Student"}
               </div>
-              <div className="truncate text-[11px] text-white/60">{user?.email ?? ""}</div>
+              <div className="truncate text-[11px] text-white/80">{user?.email ?? ""}</div>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label="Toggle dark mode"
-                title="Toggle dark mode"
-                className="rounded-lg p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
+                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white"
               >
-                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {theme === "dark" ? (
+                  <Sun aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <Moon aria-hidden="true" className="h-4 w-4" />
+                )}
               </button>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
                 aria-label="Sign out"
                 title="Sign out"
-                className="rounded-lg p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -223,27 +238,51 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Opinto Planner
             </span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {isDemoActive && <DemoDataBadge compact />}
             <Link
               href="/courses"
               aria-label="My Courses"
-              className="rounded-lg border border-border-default bg-surface p-2 text-text-secondary"
+              aria-current={pathname.startsWith("/courses") ? "page" : undefined}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-default bg-surface text-text-secondary"
             >
-              <BookOpen className="h-4 w-4" />
+              <BookOpen aria-hidden="true" className="h-4 w-4" />
             </Link>
             <Link
-              href="/settings"
-              aria-label="Settings"
-              className="rounded-lg border border-border-default bg-surface p-2 text-text-secondary"
+              href="/semester"
+              aria-label="Semester Planner"
+              aria-current={pathname.startsWith("/semester") ? "page" : undefined}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-default bg-surface text-text-secondary"
             >
-              <Settings className="h-4 w-4" />
+              <GanttChartSquare aria-hidden="true" className="h-4 w-4" />
+            </Link>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                aria-label="Admin Control Centre"
+                aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-default bg-surface text-text-secondary"
+              >
+                <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            )}
+            <Link
+              href="/settings"
+              aria-label="Settings and Feeds"
+              aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-default bg-surface text-text-secondary"
+            >
+              <Settings aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
         </header>
 
         {/* Main Workspace Canvas */}
-        <main className="mx-auto w-full max-w-[1260px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-9 lg:pb-10 lg:pt-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1260px] flex-1 px-4 pb-28 pt-5 focus:outline-none sm:px-6 lg:px-9 lg:pb-10 lg:pt-8"
+        >
           {children}
         </main>
       </div>
@@ -260,15 +299,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[11px] font-semibold transition ${
-                isActive ? "bg-white/15 text-white" : "text-white/70"
+                isActive ? "bg-white/15 text-white" : "text-white/80"
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon aria-hidden="true" className="h-4 w-4" />
               <span>{item.mobileLabel ?? item.label}</span>
               {item.showConflictCount && totalConflicts > 0 && (
-                <span className="font-metric absolute right-3 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D94A2B] px-1 text-[10px] font-bold text-white">
+                <span className="font-metric absolute right-3 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-critical px-1 text-[10px] font-bold text-white">
                   {totalConflicts}
+                  <span className="sr-only">
+                    {totalConflicts === 1 ? " conflict" : " conflicts"}
+                  </span>
                 </span>
               )}
             </Link>
@@ -277,34 +320,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Toast Notifications */}
-      {toasts.length > 0 && (
-        <div className="fixed bottom-20 right-4 z-50 flex max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6">
-          {toasts.map((toast) => (
-            <div
-              key={toast.id}
-              className={`flex items-start justify-between gap-3 rounded-[14px] border px-4 py-3 text-sm font-medium shadow-bento ${
-                toast.tone === "error"
-                  ? "border-critical/30 bg-critical-bg text-critical"
-                  : toast.tone === "warning"
-                    ? "border-warning/30 bg-warning-bg text-warning"
-                    : toast.tone === "success"
-                      ? "border-resolved/30 bg-resolved-bg text-resolved"
-                      : "border-border-default bg-surface text-text-primary"
-              }`}
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className="pointer-events-none fixed bottom-20 right-4 z-50 flex max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6"
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            role={toast.tone === "error" ? "alert" : "status"}
+            className={`pointer-events-auto flex items-center justify-between gap-2 rounded-[14px] border px-4 py-2.5 text-sm font-medium shadow-bento ${
+              toast.tone === "error"
+                ? "border-critical/30 bg-critical-bg text-critical"
+                : toast.tone === "warning"
+                  ? "border-warning/30 bg-warning-bg text-warning"
+                  : toast.tone === "success"
+                    ? "border-resolved/30 bg-resolved-bg text-resolved"
+                    : "border-border-default bg-surface text-text-primary"
+            }`}
+          >
+            <span>{toast.text}</span>
+            <button
+              type="button"
+              onClick={() => dismissToast(toast.id)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg opacity-80 transition hover:bg-black/5 hover:opacity-100"
+              aria-label="Dismiss notification"
             >
-              <span>{toast.text}</span>
-              <button
-                type="button"
-                onClick={() => dismissToast(toast.id)}
-                className="opacity-70 hover:opacity-100"
-                aria-label="Dismiss notification"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
