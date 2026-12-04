@@ -139,10 +139,26 @@ function SettingsContent() {
     }
   }
 
+  async function ensureActiveSemesterId(): Promise<string> {
+    if (activeSemester?.id) return activeSemester.id;
+    const created = await api.createSemester({
+      name: "Autumn 2026",
+      academicYear: "2026-2027",
+      term: "autumn",
+      institutionId: selectedInstitution.id,
+      targetEcts: 30,
+    });
+    return created.id;
+  }
+
   async function handleAddFeed(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeSemester || !url.trim()) return;
-    const normalizedUrl = url.trim().replace(/^webcal:\/\//i, "https://");
+    const rawUrl = url.trim();
+    if (!rawUrl) {
+      setFeedError("Paste a calendar feed URL first.");
+      return;
+    }
+    const normalizedUrl = rawUrl.replace(/^webcal:\/\//i, "https://");
     if (!/^https:\/\//i.test(normalizedUrl)) {
       setFeedError("Enter a valid HTTPS calendar feed URL.");
       return;
@@ -172,12 +188,13 @@ function SettingsContent() {
   }
 
   async function handleConfirmAddFeed(selectedCourseCodes: string[]) {
-    if (!activeSemester || !feedPreview) return;
+    if (!feedPreview) return;
     setFeedError(null);
     setAddingFeed(true);
     try {
+      const semesterId = await ensureActiveSemesterId();
       await api.createFeed({
-        semesterId: activeSemester.id,
+        semesterId,
         institutionId: selectedInstitution.id,
         provider: feedPreview.result.provider,
         label: feedPreview.label,
@@ -233,14 +250,17 @@ function SettingsContent() {
 
   async function handleIcsFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !activeSemester) return;
-    const text = await file.text();
-    setIcsFilename(file.name);
-    setIcsContent(text);
+    // Reset input value so re-selecting the same file still fires onChange
+    e.target.value = "";
+    if (!file) return;
     setImportingIcs(true);
     try {
+      const text = await file.text();
+      setIcsFilename(file.name);
+      setIcsContent(text);
+      const semesterId = await ensureActiveSemesterId();
       const preview = await api.importIcs({
-        semesterId: activeSemester.id,
+        semesterId,
         institutionId: selectedInstitution.id,
         provider,
         icsContent: text,
@@ -257,11 +277,12 @@ function SettingsContent() {
   }
 
   async function handleConfirmIcsImport() {
-    if (!activeSemester || !icsContent) return;
+    if (!icsContent) return;
     setImportingIcs(true);
     try {
+      const semesterId = await ensureActiveSemesterId();
       const result = await api.importIcs({
-        semesterId: activeSemester.id,
+        semesterId,
         institutionId: selectedInstitution.id,
         provider,
         icsContent,
@@ -274,7 +295,7 @@ function SettingsContent() {
       await refreshAll();
       pushToast(
         "success",
-        `Imported ${result.sessionsCreated ?? result.eventsFound} sessions into your semester.`,
+        `Imported ${result.sessionsCreated ?? result.sessionsCount ?? result.eventsFound ?? 0} sessions into your semester.`,
       );
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Import failed.");
@@ -567,7 +588,8 @@ function SettingsContent() {
               <div className="mt-4 rounded-[14px] border border-resolved/30 bg-resolved-bg/50 p-4 text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-resolved">
                   <CheckCircle2 className="h-4 w-4" />
-                  Preview Ready: {icsPreview.eventsFound} events detected
+                  Preview Ready: {icsPreview.sessionsCount ?? icsPreview.eventsFound ?? 0} events
+                  detected ({icsPreview.coursesCount ?? icsPreview.courses?.length ?? 0} courses)
                 </div>
                 {icsPreview.previewEvents && icsPreview.previewEvents.length > 0 && (
                   <ul className="mt-2 space-y-1 text-[11px] text-text-primary">
