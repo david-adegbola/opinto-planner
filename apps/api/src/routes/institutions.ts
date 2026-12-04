@@ -17,11 +17,12 @@ const InstitutionIdParamsSchema = z.object({
 });
 
 export async function registerInstitutionRoutes(app: FastifyInstance) {
-  app.get("/api/institutions", async (request) => {
+  app.get("/api/institutions", async (request, reply) => {
     const { q, sector } = ListInstitutionsQuerySchema.parse(request.query);
     const institutions =
       q || sector ? searchInstitutions(q ?? "", sector) : FINNISH_INSTITUTIONS;
 
+    reply.header("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
     return {
       institutions,
       total: institutions.length,
@@ -39,6 +40,7 @@ export async function registerInstitutionRoutes(app: FastifyInstance) {
       });
     }
 
+    reply.header("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
     return { institution };
   });
 }

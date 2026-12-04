@@ -311,10 +311,21 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+let cachedReleasesPromise: Promise<{ latestVersion: string; releases: PublicReleaseEntry[] }> | null =
+  null;
+
 export const api = {
   // Institutions & Releases
   async listReleases(): Promise<{ latestVersion: string; releases: PublicReleaseEntry[] }> {
-    return request<{ latestVersion: string; releases: PublicReleaseEntry[] }>("/api/releases");
+    if (!cachedReleasesPromise) {
+      cachedReleasesPromise = request<{ latestVersion: string; releases: PublicReleaseEntry[] }>(
+        "/api/releases",
+      ).catch((err) => {
+        cachedReleasesPromise = null;
+        throw err;
+      });
+    }
+    return cachedReleasesPromise;
   },
 
   async listInstitutions(params?: {
@@ -556,8 +567,18 @@ export const api = {
     );
   },
 
-  async deleteFeed(feedId: string): Promise<void> {
-    await request<void>(`/api/feeds/${feedId}`, { method: "DELETE" });
+  async deleteFeed(feedId: string): Promise<{
+    ok: boolean;
+    id: string;
+    deletedSessionsCount?: number;
+    deletedCoursesCount?: number;
+  }> {
+    return request<{
+      ok: boolean;
+      id: string;
+      deletedSessionsCount?: number;
+      deletedCoursesCount?: number;
+    }>(`/api/feeds/${feedId}`, { method: "DELETE" });
   },
 
   async importIcs(payload: {

@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -276,17 +276,146 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
   app.delete("/api/feeds/:feedId", { preHandler: requireAuth }, async (request, reply) => {
     const userId = request.authUser!.id;
     const { feedId } = FeedIdParamsSchema.parse(request.params);
+    const feedSourceRef = `feed:${feedId}`;
 
-    const deleted = await db
-      .delete(calendarFeeds)
-      .where(and(eq(calendarFeeds.id, feedId), eq(calendarFeeds.userId, userId)))
-      .returning({ id: calendarFeeds.id });
+    const result = await db.transaction(async (tx) => {
+      const [existingFeed] = await tx
+        .select({ id: calendarFeeds.id, semesterId: calendarFeeds.semesterId })
+        .from(calendarFeeds)
+        .where(and(eq(calendarFeeds.id, feedId), eq(calendarFeeds.userId, userId)))
+        .limit(1);
 
-    if (deleted.length === 0) {
+      if (!existingFeed) {
+        return null;
+      }
+
+      // 1. Delete all teaching sessions imported by this specific feed.
+      //    Sessions with feed_id IS NULL (manual) or feed_id != feedId (other feeds) are untouched.
+      const deletedSessions = await tx
+        .delete(teachingSessions)
+        .where(eq(teachingSessions.feedId, feedId))
+        .returning({
+          id: teachingSessions.id,
+          teachingGroupId: teachingSessions.teachingGroupId,
+          courseId: teachingSessions.courseId,
+        });
+
+      const affectedGroupIds = Array.from(new Set(deletedSessions.map((s) => s.teachingGroupId)));
+      const affectedCourseIds = Array.from(new Set(deletedSessions.map((s) => s.courseId)));
+
+      // 2. Clean up teaching groups created exclusively by this feed that now have zero sessions.
+      let deletedGroupsCount = 0;
+      const candidateGroups = await tx
+        .select({ id: teachingGroups.id, courseId: teachingGroups.courseId })
+        .from(teachingGroups)
+        .where(
+          affectedGroupIds.length > 0
+            ? and(
+                eq(teachingGroups.sourceRef, feedSourceRef),
+                inArray(teachingGroups.id, affectedGroupIds),
+              )
+            : eq(teachingGroups.sourceRef, feedSourceRef),
+        );
+
+      if (candidateGroups.length > 0) {
+        const candidateGroupIds = candidateGroups.map((g) => g.id);
+        const remainingGroupSessions = await tx
+          .select({ teachingGroupId: teachingSessions.teachingGroupId })
+          .from(teachingSessions)
+          .where(inArray(teachingSessions.teachingGroupId, candidateGroupIds));
+        const groupsWithSessions = new Set(remainingGroupSessions.map((r) => r.teachingGroupId));
+
+        const emptyGroupIds = candidateGroupIds.filter((id) => !groupsWithSessions.has(id));
+        if (emptyGroupIds.length > 0) {
+          const deletedGroups = await tx
+            .delete(teachingGroups)
+            .where(inArray(teachingGroups.id, emptyGroupIds))
+            .returning({ id: teachingGroups.id });
+          deletedGroupsCount = deletedGroups.length;
+        }
+      }
+
+      // 3. Clean up courses created exclusively by this feed that now have zero sessions & groups.
+      let deletedCoursesCount = 0;
+      const candidateCourses = await tx
+        .select({ id: courses.id })
+        .from(courses)
+        .where(
+          and(
+            eq(courses.userId, userId),
+            eq(courses.sourceType, "ics_import"),
+            eq(courses.sourceRef, feedSourceRef),
+          ),
+        );
+
+      const candidateCourseIds = Array.from(
+        new Set([...candidateCourses.map((c) => c.id), ...affectedCourseIds]),
+      );
+
+      if (candidateCourseIds.length > 0) {
+        // Restrict strictly to courses created exclusively by this feed
+        const feedOwnedCourses = await tx
+          .select({ id: courses.id })
+          .from(courses)
+          .where(
+            and(
+              eq(courses.userId, userId),
+              eq(courses.sourceType, "ics_import"),
+              eq(courses.sourceRef, feedSourceRef),
+              inArray(courses.id, candidateCourseIds),
+            ),
+          );
+        const feedOwnedCourseIds = feedOwnedCourses.map((c) => c.id);
+
+        if (feedOwnedCourseIds.length > 0) {
+          const [remainingCourseSessions, remainingCourseGroups] = await Promise.all([
+            tx
+              .select({ courseId: teachingSessions.courseId })
+              .from(teachingSessions)
+              .where(inArray(teachingSessions.courseId, feedOwnedCourseIds)),
+            tx
+              .select({ courseId: teachingGroups.courseId })
+              .from(teachingGroups)
+              .where(inArray(teachingGroups.courseId, feedOwnedCourseIds)),
+          ]);
+
+          const occupiedCourseIds = new Set([
+            ...remainingCourseSessions.map((r) => r.courseId),
+            ...remainingCourseGroups.map((r) => r.courseId),
+          ]);
+
+          const emptyCourseIds = feedOwnedCourseIds.filter((id) => !occupiedCourseIds.has(id));
+          if (emptyCourseIds.length > 0) {
+            const deletedCourses = await tx
+              .delete(courses)
+              .where(and(eq(courses.userId, userId), inArray(courses.id, emptyCourseIds)))
+              .returning({ id: courses.id });
+            deletedCoursesCount = deletedCourses.length;
+          }
+        }
+      }
+
+      // 4. Delete the feed record itself (cascades feed_sync_runs).
+      await tx
+        .delete(calendarFeeds)
+        .where(and(eq(calendarFeeds.id, feedId), eq(calendarFeeds.userId, userId)));
+
+      return {
+        deletedSessionsCount: deletedSessions.length,
+        deletedGroupsCount,
+        deletedCoursesCount,
+      };
+    });
+
+    if (!result) {
       return reply.code(404).send({ error: "NotFound", message: "Calendar feed not found." });
     }
 
-    return { ok: true, id: feedId };
+    return {
+      ok: true,
+      id: feedId,
+      ...result,
+    };
   });
 
   app.post("/api/feeds/import-ics", { preHandler: requireAuth }, async (request, reply) => {

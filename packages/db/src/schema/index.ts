@@ -256,7 +256,10 @@ export const teachingGroups = pgTable(
     sourceType: sourceTypeEnum("source_type").notNull().default("manual"),
     sourceRef: text("source_ref"),
   },
-  (table) => [index("teaching_groups_course_id_idx").on(table.courseId)],
+  (table) => [
+    index("teaching_groups_course_id_idx").on(table.courseId),
+    index("teaching_groups_source_ref_idx").on(table.sourceRef),
+  ],
 );
 
 export const calendarFeeds = pgTable(
@@ -280,7 +283,10 @@ export const calendarFeeds = pgTable(
     lastError: text("last_error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("calendar_feeds_user_id_idx").on(table.userId)],
+  (table) => [
+    index("calendar_feeds_user_id_idx").on(table.userId),
+    index("calendar_feeds_user_semester_idx").on(table.userId, table.semesterId),
+  ],
 );
 
 export const teachingSessions = pgTable(
@@ -312,6 +318,7 @@ export const teachingSessions = pgTable(
     index("teaching_sessions_group_id_idx").on(table.teachingGroupId),
     index("teaching_sessions_course_id_idx").on(table.courseId),
     index("teaching_sessions_start_at_idx").on(table.startAt),
+    index("teaching_sessions_feed_id_idx").on(table.feedId),
   ],
 );
 

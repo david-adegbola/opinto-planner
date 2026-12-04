@@ -3,11 +3,15 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ADMIN_SEED_EMAIL,
+  calendarFeeds,
+  courses,
   createDb,
   createDbPool,
   platformAnnouncements,
   runMigrations,
   seedDemoData,
+  teachingGroups,
+  teachingSessions,
   users,
 } from "@uef-planner/db";
 import type { FastifyInstance } from "fastify";
@@ -882,5 +886,220 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
 
     // Clean up any stray announcement just in case
     await db.delete(platformAnnouncements).where(eq(platformAnnouncements.id, annId));
+  });
+
+  it("disconnecting a feed deletes only its imported sessions & orphaned courses while preserving manual and other-feed events", async () => {
+    const suffix = crypto.randomBytes(4).toString("hex");
+    const email = `feed-del.${suffix}@uef.example`;
+    createdEmails.push(email);
+
+    const reg = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: { email, password: "Password123!", displayName: "Feed Delete Student" },
+    });
+    expect(reg.statusCode).toBe(201);
+    const cookie = extractCookieHeader(reg.headers["set-cookie"]);
+    const userId = reg.json().user.id as string;
+
+    const semRes = await app.inject({
+      method: "GET",
+      url: "/api/semesters",
+      headers: { cookie },
+    });
+    const semesterId = semRes.json().semesters[0].id as string;
+
+    // Create Feed A and Feed B
+    const feedARes = await app.inject({
+      method: "POST",
+      url: "/api/feeds",
+      headers: { cookie },
+      payload: {
+        semesterId,
+        provider: "uef_lukkarikone",
+        label: "Feed A",
+        url: "https://lukkarit.uef.fi/ical.php?hash=FEED_A_TEST",
+      },
+    });
+    expect(feedARes.statusCode).toBe(201);
+    const feedAId = feedARes.json().feed.id as string;
+
+    const feedBRes = await app.inject({
+      method: "POST",
+      url: "/api/feeds",
+      headers: { cookie },
+      payload: {
+        semesterId,
+        provider: "uef_lukkarikone",
+        label: "Feed B",
+        url: "https://lukkarit.uef.fi/ical.php?hash=FEED_B_TEST",
+      },
+    });
+    expect(feedBRes.statusCode).toBe(201);
+    const feedBId = feedBRes.json().feed.id as string;
+
+    // Insert Course A (owned by Feed A), Course B (owned by Feed B), and Manual Course
+    const [courseA] = await db
+      .insert(courses)
+      .values({
+        semesterId,
+        userId,
+        code: "FEEDA-101",
+        title: "Feed A Course",
+        ects: "5.0",
+        role: "elective",
+        campus: "joensuu",
+        sourceType: "ics_import",
+        sourceRef: `feed:${feedAId}`,
+      })
+      .returning();
+    const [groupA] = await db
+      .insert(teachingGroups)
+      .values({
+        courseId: courseA!.id,
+        name: "Lectures",
+        activityType: "lecture",
+        componentSlot: "lecture",
+        sourceType: "ics_import",
+        sourceRef: `feed:${feedAId}`,
+      })
+      .returning();
+    await db.insert(teachingSessions).values([
+      {
+        teachingGroupId: groupA!.id,
+        courseId: courseA!.id,
+        title: "Feed A Lecture 1",
+        activityType: "lecture",
+        startAt: new Date("2026-09-07T08:00:00Z"),
+        endAt: new Date("2026-09-07T10:00:00Z"),
+        campus: "joensuu",
+        feedId: feedAId,
+        sourceType: "ics_import",
+      },
+      {
+        teachingGroupId: groupA!.id,
+        courseId: courseA!.id,
+        title: "Feed A Lecture 2",
+        activityType: "lecture",
+        startAt: new Date("2026-09-14T08:00:00Z"),
+        endAt: new Date("2026-09-14T10:00:00Z"),
+        campus: "joensuu",
+        feedId: feedAId,
+        sourceType: "ics_import",
+      },
+    ]);
+
+    const [courseB] = await db
+      .insert(courses)
+      .values({
+        semesterId,
+        userId,
+        code: "FEEDB-201",
+        title: "Feed B Course",
+        ects: "5.0",
+        role: "elective",
+        campus: "joensuu",
+        sourceType: "ics_import",
+        sourceRef: `feed:${feedBId}`,
+      })
+      .returning();
+    const [groupB] = await db
+      .insert(teachingGroups)
+      .values({
+        courseId: courseB!.id,
+        name: "Lectures",
+        activityType: "lecture",
+        componentSlot: "lecture",
+        sourceType: "ics_import",
+        sourceRef: `feed:${feedBId}`,
+      })
+      .returning();
+    await db.insert(teachingSessions).values({
+      teachingGroupId: groupB!.id,
+      courseId: courseB!.id,
+      title: "Feed B Lecture 1",
+      activityType: "lecture",
+      startAt: new Date("2026-09-08T08:00:00Z"),
+      endAt: new Date("2026-09-08T10:00:00Z"),
+      campus: "joensuu",
+      feedId: feedBId,
+      sourceType: "ics_import",
+    });
+
+    const [manualCourse] = await db
+      .insert(courses)
+      .values({
+        semesterId,
+        userId,
+        code: "MANUAL-301",
+        title: "Manual Course",
+        ects: "5.0",
+        role: "major",
+        campus: "joensuu",
+        sourceType: "manual",
+      })
+      .returning();
+    const [manualGroup] = await db
+      .insert(teachingGroups)
+      .values({
+        courseId: manualCourse!.id,
+        name: "Seminar",
+        activityType: "seminar",
+        componentSlot: "seminar",
+        sourceType: "manual",
+      })
+      .returning();
+    await db.insert(teachingSessions).values({
+      teachingGroupId: manualGroup!.id,
+      courseId: manualCourse!.id,
+      title: "Manual Seminar 1",
+      activityType: "seminar",
+      startAt: new Date("2026-09-09T08:00:00Z"),
+      endAt: new Date("2026-09-09T10:00:00Z"),
+      campus: "joensuu",
+      feedId: null,
+      sourceType: "manual",
+    });
+
+    // Disconnect Feed A
+    const delRes = await app.inject({
+      method: "DELETE",
+      url: `/api/feeds/${feedAId}`,
+      headers: { cookie },
+    });
+    expect(delRes.statusCode).toBe(200);
+    expect(delRes.json()).toMatchObject({
+      ok: true,
+      id: feedAId,
+      deletedSessionsCount: 2,
+      deletedGroupsCount: 1,
+      deletedCoursesCount: 1,
+    });
+
+    // Verify Feed A's sessions & orphaned course are gone, while Feed B and Manual remain untouched
+    const remainingCourses = await db
+      .select()
+      .from(courses)
+      .where(eq(courses.semesterId, semesterId));
+    const remainingCodes = remainingCourses.map((c) => c.code).sort();
+    expect(remainingCodes).toEqual(["FEEDB-201", "MANUAL-301"]);
+
+    const remainingSessions = await db
+      .select()
+      .from(teachingSessions)
+      .where(eq(teachingSessions.courseId, courseB!.id));
+    expect(remainingSessions).toHaveLength(1);
+
+    const remainingManualSessions = await db
+      .select()
+      .from(teachingSessions)
+      .where(eq(teachingSessions.courseId, manualCourse!.id));
+    expect(remainingManualSessions).toHaveLength(1);
+
+    const remainingFeeds = await db
+      .select()
+      .from(calendarFeeds)
+      .where(eq(calendarFeeds.userId, userId));
+    expect(remainingFeeds.map((f) => f.id)).toEqual([feedBId]);
   });
 });

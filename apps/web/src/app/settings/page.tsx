@@ -213,9 +213,18 @@ function SettingsContent() {
 
   async function handleDeleteFeed(feedId: string) {
     try {
-      await api.deleteFeed(feedId);
+      const res = await api.deleteFeed(feedId);
       await refreshAll();
-      pushToast("info", "Calendar feed disconnected.");
+      const sessionsRemoved = res.deletedSessionsCount ?? 0;
+      const coursesRemoved = res.deletedCoursesCount ?? 0;
+      if (sessionsRemoved > 0 || coursesRemoved > 0) {
+        pushToast(
+          "info",
+          `Feed disconnected — removed ${sessionsRemoved} imported ${sessionsRemoved === 1 ? "session" : "sessions"} and ${coursesRemoved} ${coursesRemoved === 1 ? "course" : "courses"}.`,
+        );
+      } else {
+        pushToast("info", "Calendar feed disconnected.");
+      }
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Could not delete feed.");
     }

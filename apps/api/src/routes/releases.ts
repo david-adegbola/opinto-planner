@@ -48,7 +48,8 @@ export async function registerReleaseRoutes(app: FastifyInstance) {
    * Public Version History endpoint — strictly returns ONLY publicly released
    * versions (never internal commits, drafts, or unreleased work).
    */
-  app.get("/api/releases", async () => {
+  app.get("/api/releases", async (_request, reply) => {
+    reply.header("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
     return getPublicReleasePayload();
   });
 }

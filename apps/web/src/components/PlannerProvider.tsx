@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ScenarioSelection, Semester } from "@uef-planner/domain";
 import {
   api,
@@ -64,6 +64,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const hasInitializedRef = useRef(false);
+  const inFlightRefreshRef = useRef<Promise<void> | null>(null);
 
   const pushToast = useCallback((tone: ToastMessage["tone"], text: string) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -104,6 +106,21 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const loadOverviewOnly = useCallback(async (semesterId: string, scenarioId?: string) => {
+    setDataLoading(true);
+    setError(null);
+    try {
+      const ov = await api.getSemesterOverview(semesterId, scenarioId);
+      setOverview(ov);
+      setSelectedScenarioId(ov.activeScenarioId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load schedule data";
+      setError(msg);
+    } finally {
+      setDataLoading(false);
+    }
+  }, []);
+
   const loadSemesterData = useCallback(
     async (semesterId: string, scenarioId?: string) => {
       setDataLoading(true);
@@ -130,36 +147,52 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
   const refreshAll = useCallback(
     async (preferredScenarioId?: string) => {
-      setAuthLoading(true);
-      setError(null);
-      try {
-        const currentUser = await api.me();
-        setUser(currentUser);
-        if (!currentUser) {
-          setSemesters([]);
-          setOverview(null);
-          setFeeds([]);
-          setNotifications([]);
-          return;
-        }
-        const sems = await api.listSemesters();
-        setSemesters(sems);
-        const chosen =
-          sems.find((s) => s.id === activeSemesterId) ??
-          sems.find((s) => s.isActive) ??
-          sems[0] ??
-          null;
-        if (chosen) {
-          setActiveSemesterId(chosen.id);
-          await loadSemesterData(chosen.id, preferredScenarioId ?? selectedScenarioId);
-        } else {
-          setOverview(null);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to connect to planner API");
-      } finally {
-        setAuthLoading(false);
+      // Deduplicate concurrent refresh calls (e.g. React StrictMode double-mount)
+      if (inFlightRefreshRef.current && !preferredScenarioId) {
+        return inFlightRefreshRef.current;
       }
+
+      const run = (async () => {
+        if (!hasInitializedRef.current) {
+          setAuthLoading(true);
+        }
+        setError(null);
+        try {
+          const currentUser = await api.me();
+          setUser(currentUser);
+          if (!currentUser) {
+            setSemesters([]);
+            setOverview(null);
+            setFeeds([]);
+            setNotifications([]);
+            return;
+          }
+          const sems = await api.listSemesters();
+          setSemesters(sems);
+          const chosen =
+            sems.find((s) => s.id === activeSemesterId) ??
+            sems.find((s) => s.isActive) ??
+            sems[0] ??
+            null;
+          if (chosen) {
+            setActiveSemesterId(chosen.id);
+            await loadSemesterData(chosen.id, preferredScenarioId ?? selectedScenarioId);
+          } else {
+            setOverview(null);
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Unable to connect to planner API");
+        } finally {
+          hasInitializedRef.current = true;
+          setAuthLoading(false);
+          inFlightRefreshRef.current = null;
+        }
+      })();
+
+      if (!preferredScenarioId) {
+        inFlightRefreshRef.current = run;
+      }
+      return run;
     },
     [activeSemesterId, loadSemesterData, selectedScenarioId],
   );
@@ -181,9 +214,9 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     async (scenarioId: string) => {
       if (!activeSemesterId) return;
       setSelectedScenarioId(scenarioId);
-      await loadSemesterData(activeSemesterId, scenarioId);
+      await loadOverviewOnly(activeSemesterId, scenarioId);
     },
-    [activeSemesterId, loadSemesterData],
+    [activeSemesterId, loadOverviewOnly],
   );
 
   const activateScenario = useCallback(
@@ -191,10 +224,10 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       if (!activeSemesterId) return;
       await api.activateScenario(scenarioId);
       setSelectedScenarioId(scenarioId);
-      await loadSemesterData(activeSemesterId, scenarioId);
+      await loadOverviewOnly(activeSemesterId, scenarioId);
       pushToast("success", "Scenario activated. Your timetable and dashboard are updated.");
     },
-    [activeSemesterId, loadSemesterData, pushToast],
+    [activeSemesterId, loadOverviewOnly, pushToast],
   );
 
   const applyGroupSwap = useCallback(
@@ -224,10 +257,10 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       }
 
       await api.updateScenarioSelections(scenarioId, Array.from(dedup.values()));
-      await loadSemesterData(activeSemesterId, scenarioId);
+      await loadOverviewOnly(activeSemesterId, scenarioId);
       pushToast("success", "Teaching group updated and conflicts re-evaluated.");
     },
-    [activeSemesterId, loadSemesterData, overview, pushToast],
+    [activeSemesterId, loadOverviewOnly, overview, pushToast],
   );
 
   const loadDemoMode = useCallback(async () => {

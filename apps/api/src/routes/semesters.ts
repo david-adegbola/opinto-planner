@@ -117,52 +117,45 @@ export async function registerSemesterRoutes(app: FastifyInstance, deps: Semeste
       const { semesterId } = SemesterIdParamsSchema.parse(request.params);
       const { scenarioId } = OverviewQuerySchema.parse(request.query);
 
-      const [semesterRow] = await db
-        .select()
-        .from(semesters)
-        .where(and(eq(semesters.id, semesterId), eq(semesters.userId, userId)))
-        .limit(1);
+      // Wave 1: Fetch semester, courses, and scenarios in parallel (1 DB round-trip instead of 3)
+      const [[semesterRow], courseRows, scenarioRows] = await Promise.all([
+        db
+          .select()
+          .from(semesters)
+          .where(and(eq(semesters.id, semesterId), eq(semesters.userId, userId)))
+          .limit(1),
+        db
+          .select()
+          .from(courses)
+          .where(and(eq(courses.semesterId, semesterId), eq(courses.userId, userId))),
+        db
+          .select()
+          .from(scenarios)
+          .where(and(eq(scenarios.semesterId, semesterId), eq(scenarios.userId, userId))),
+      ]);
 
       if (!semesterRow) {
         return reply.code(404).send({ error: "NotFound", message: "Semester not found." });
       }
 
-      const courseRows = await db
-        .select()
-        .from(courses)
-        .where(and(eq(courses.semesterId, semesterId), eq(courses.userId, userId)));
-
       const courseIds = courseRows.map((c) => c.id);
-
-      const groupRows =
-        courseIds.length > 0
-          ? await db
-              .select()
-              .from(teachingGroups)
-              .where(inArray(teachingGroups.courseId, courseIds))
-          : [];
-
-      const sessionRows =
-        courseIds.length > 0
-          ? await db
-              .select()
-              .from(teachingSessions)
-              .where(inArray(teachingSessions.courseId, courseIds))
-          : [];
-
-      const scenarioRows = await db
-        .select()
-        .from(scenarios)
-        .where(and(eq(scenarios.semesterId, semesterId), eq(scenarios.userId, userId)));
-
       const scenarioIds = scenarioRows.map((s) => s.id);
-      const selectionRows =
+
+      // Wave 2: Fetch teaching groups, sessions, and scenario selections in parallel (1 DB round-trip instead of 3)
+      const [groupRows, sessionRows, selectionRows] = await Promise.all([
+        courseIds.length > 0
+          ? db.select().from(teachingGroups).where(inArray(teachingGroups.courseId, courseIds))
+          : Promise.resolve([]),
+        courseIds.length > 0
+          ? db.select().from(teachingSessions).where(inArray(teachingSessions.courseId, courseIds))
+          : Promise.resolve([]),
         scenarioIds.length > 0
-          ? await db
+          ? db
               .select()
               .from(scenarioSelections)
               .where(inArray(scenarioSelections.scenarioId, scenarioIds))
-          : [];
+          : Promise.resolve([]),
+      ]);
 
       const selectionsByScenario = new Map<string, Array<typeof scenarioSelections.$inferSelect>>();
       for (const sel of selectionRows) {
