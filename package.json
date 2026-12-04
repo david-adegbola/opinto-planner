@@ -1,6 +1,6 @@
 {
   "name": "uef-course-planner",
-  "version": "0.1.0",
+  "version": "1.2.0",
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "engines": {
@@ -13,7 +13,9 @@
     "lint": "pnpm -r lint",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "release:check": "node scripts/release-changelog.mjs --check",
+    "release:sync": "node scripts/release-changelog.mjs --sync-changelog"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

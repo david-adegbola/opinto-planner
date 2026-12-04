@@ -13,6 +13,7 @@ import { registerCourseRoutes } from "./routes/courses.js";
 import { registerFeedRoutes } from "./routes/feeds.js";
 import { registerInstitutionRoutes } from "./routes/institutions.js";
 import { registerNotificationRoutes } from "./routes/notifications.js";
+import { registerReleaseRoutes } from "./routes/releases.js";
 import { registerScenarioRoutes } from "./routes/scenarios.js";
 import { registerSemesterRoutes } from "./routes/semesters.js";
 
@@ -84,6 +85,7 @@ export async function buildApp(options?: BuildAppOptions): Promise<FastifyInstan
   });
 
   await registerInstitutionRoutes(app);
+  await registerReleaseRoutes(app);
   await registerAuthRoutes(app, { db, config, emailSender: options?.emailSender });
   await registerAdminRoutes(app, { db });
   await registerSemesterRoutes(app, { db, config });

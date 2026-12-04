@@ -387,6 +387,10 @@ export function LegalFooterLinks({
         Cookie Policy
       </Link>
       <span className="opacity-35">·</span>
+      <Link href="/changelog" className={baseClass}>
+        Version History
+      </Link>
+      <span className="opacity-35">·</span>
       <button
         type="button"
         onClick={openPreferences}

@@ -26,6 +26,7 @@ import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge } from "@/components/Badges";
 import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
 import { AccountSecuritySection } from "@/components/AccountSecuritySection";
+import { AboutVersionSection } from "@/components/AboutVersionSection";
 import { api, type ImportIcsPreviewResult } from "@/lib/api";
 import { formatRelativeTime, formatShortDate, formatTimeRange } from "@/lib/format";
 
@@ -627,6 +628,9 @@ function SettingsContent() {
 
       {/* 5. Account Security & Privacy (GDPR) */}
       <AccountSecuritySection />
+
+      {/* 6. About & Application Version */}
+      <AboutVersionSection />
     </div>
   );
 }

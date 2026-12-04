@@ -12,6 +12,7 @@ import type {
   InstitutionSector,
   NotificationSeverity,
   NotificationType,
+  PublicReleaseEntry,
   Scenario,
   ScenarioSelection,
   Semester,
@@ -287,7 +288,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  // Institutions
+  // Institutions & Releases
+  async listReleases(): Promise<{ latestVersion: string; releases: PublicReleaseEntry[] }> {
+    return request<{ latestVersion: string; releases: PublicReleaseEntry[] }>("/api/releases");
+  },
+
   async listInstitutions(params?: {
     q?: string;
     sector?: InstitutionSector;

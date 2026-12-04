@@ -40,6 +40,9 @@ jobs:
           docker compose config --quiet
           rm -f .env
 
+      - name: Validate SemVer release history and CHANGELOG sync
+        run: node scripts/release-changelog.mjs --check
+
       - name: Verify PR title follows Conventional Commits
         if: github.event_name == 'pull_request'
         env:

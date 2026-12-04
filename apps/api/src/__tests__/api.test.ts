@@ -65,6 +65,19 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     expect(res.json()).toEqual({ status: "ok", service: "api" });
   });
 
+  it("returns only public released SemVer versions on GET /api/releases", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/releases" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.latestVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(Array.isArray(body.releases)).toBe(true);
+    expect(body.releases.length).toBeGreaterThanOrEqual(3);
+    for (const entry of body.releases) {
+      expect(entry.status).toBeUndefined();
+      expect(entry.visibility).toBeUndefined();
+    }
+  });
+
   it("handles register, /me, logout, login, and enforces strict tenant isolation", async () => {
     const suffix = crypto.randomBytes(4).toString("hex");
     const emailA = `alice.${suffix}@uef.example`;
