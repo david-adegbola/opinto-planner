@@ -1,0 +1,169 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg-canvas: #faf8f3;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f3efe6;
+  --color-bg-sidebar: #1e3f31;
+  --color-border-default: #eae5dc;
+  --color-text-primary: #18221d;
+  --color-text-secondary: #68746d;
+  --color-text-on-dark: #ffffff;
+
+  --color-major-bg: #e7f0ea;
+  --color-major-accent: #2d5f4a;
+  --color-minor-bg: #ebf1ff;
+  --color-minor-accent: #2d5bff;
+
+  --color-conflict-critical-bg: #fff0ec;
+  --color-conflict-critical: #d94a2b;
+  --color-conflict-warning-bg: #fff7e6;
+  --color-conflict-warning: #c97a10;
+
+  --color-status-resolved-bg: #eaf7ee;
+  --color-status-resolved: #1f7a4c;
+
+  --shadow-bento: 0 4px 16px 0 rgba(24, 34, 29, 0.06);
+  --shadow-floating-nav: 0 10px 28px -4px rgba(24, 34, 29, 0.14);
+}
+
+[data-theme="dark"] {
+  --color-bg-canvas: #121815;
+  --color-bg-surface: #1b2420;
+  --color-bg-subtle: #162f24;
+  --color-bg-sidebar: #162f24;
+  --color-border-default: #2b3832;
+  --color-text-primary: #faf8f3;
+  --color-text-secondary: #8c9790;
+  --color-text-on-dark: #faf8f3;
+
+  --color-major-bg: #162f24;
+  --color-major-accent: #cbe0d2;
+  --color-minor-bg: #1c2840;
+  --color-minor-accent: #d0dfff;
+
+  --color-conflict-critical-bg: #321d19;
+  --color-conflict-critical: #fad5cb;
+  --color-conflict-warning-bg: #302514;
+  --color-conflict-warning: #f7e0b0;
+
+  --color-status-resolved-bg: #162e21;
+  --color-status-resolved: #cbe0d2;
+
+  --shadow-bento: 0 4px 20px 0 rgba(0, 0, 0, 0.35);
+  --shadow-floating-nav: 0 10px 28px -4px rgba(0, 0, 0, 0.55);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.015em;
+  }
+}
+
+@layer utilities {
+  .font-metric {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bento-card {
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-default);
+    border-radius: 20px;
+    box-shadow: var(--shadow-bento);
+  }
+
+  .bento-card-xl {
+    background-color: var(--color-bg-surface);
+    border: 1px solid var(--color-border-default);
+    border-radius: 24px;
+    box-shadow: var(--shadow-bento);
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: var(--color-bg-sidebar);
+    color: var(--color-text-on-dark);
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    padding: 0.625rem 1rem;
+    transition: opacity 150ms ease, transform 100ms ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    border: 1.5px solid var(--color-border-default);
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    padding: 0.5625rem 0.9375rem;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-bg-subtle);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .input-field {
+    width: 100%;
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    border: 1.5px solid var(--color-border-default);
+    border-radius: 12px;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .input-field:focus {
+    border-color: var(--color-major-accent);
+    box-shadow: 0 0 0 3px rgba(45, 95, 74, 0.14);
+  }
+}

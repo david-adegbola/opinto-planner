@@ -1,21 +1,24 @@
 # Project Status — UEF Intelligent Course Planner
 
 - **Last Updated:** 2026-12-04
-- **Current Phase:** Phase 0 Complete → Blocked on Phase 1 Tool Connections (Mobbin MCP, Chrome for Pinterest, Doop Design MCP)
+- **Current Phase:** Phases 0–4 Complete & Verified Inside Docker → Ready for Phase 5 (Playwright E2E, Security/A11y Audit & Production Build Verification)
 
 ## Completed
-- Researched UEF ecosystem (Peppi, Opas Peppi, Lukkarikone, Moodle/eLearn, EXAM, Joensuu/Kuopio campuses, SuFoBe + Data Science curricula).
-- Confirmed product & architectural decisions with the user (multi-user auth, zero AI API dependency, SuFoBe + Data Science demo data, TypeScript monorepo, Gen-Z lifestyle aesthetic, Mobbin + Pinterest research, Doop Design prototyping).
-- Created complete `/docs` specification suite (18 documents).
-- Created permanent AI agent instructions (`AGENTS.md`, `CLAUDE.md`).
-- Created Docker-first development environment (`compose.yaml`, `Makefile`, `docker/Dockerfile.dev`, `.env.example`, `.dockerignore`, `.gitignore`).
-- Established Git workflow & Docker-first CI/CD pipeline (`Dockerfile`, `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/pull_request_template.md`, `CONTRIBUTING.md`, ADR-006, updated `docs/DEPLOYMENT.md`, `AGENTS.md`, and `CLAUDE.md`).
-
-## Blockers / Pending User Setup
-1. **Mobbin MCP:** Disconnected after server restart (`https://docs.mobbin.com/mcp/introduction`).
-2. **Chrome Browser (for Pinterest exploration):** macOS blocked reading `/Users/david/Library/Application Support/Google/Chrome/DevToolsActivePort` (`EPERM`). Needs Files & Folders permission + `chrome://inspect/#remote-debugging`.
-3. **Doop Design (`doop.design`) MCP:** Not yet connected in this session; needed before building the interactive UI prototype in Doop Design.
+- **Phase 0:** UEF ecosystem research, 18+ specification docs, `AGENTS.md` / `CLAUDE.md`, Docker-first dev environment (`compose.yaml`, `Makefile`), Git workflow, and GitHub Actions CI/CD.
+- **Phase 1 (Approved):** Mobbin + Pinterest research (`docs/DESIGN_RESEARCH.md`), approved Figma Design System & 12-screen Desktop/Mobile prototype (`https://www.figma.com/design/u5aZKwSuHxuovuLHkngcii`, ADR-007), `better-ui` visual polish pass, `docs/DESIGN_SYSTEM.md`, and `docs/DESIGN_IMPLEMENTATION.md`.
+- **Phase 2:** pnpm monorepo scaffold, `packages/domain`, `packages/db` (11-table Drizzle schema, `0000_initial.sql`, idempotent UEF SuFoBe + Data Science demo seed), and 100% deterministic `packages/scheduling-engine` (all 8 mandatory UEF scenarios tested).
+- **Phase 3:**
+  - `packages/uef-connectors`: RFC 5545 `.ics` parser (`ical.js` + `luxon`) with `Europe/Helsinki` EET/EEST RRULE/EXDATE expansion, UEF Joensuu/Kuopio room extraction, HTTPS-only SSRF guard, AES-256-GCM URL encryption & masking (`6/6` tests passing).
+  - `apps/api`: Fastify + Zod REST API with `@node-rs/argon2` + HTTP-only cookie sessions, strict `user_id` scoping, demo login/reset, live deterministic evaluation, and masked feed responses (`4/4` integration tests passing).
+  - `apps/worker`: BullMQ `feed-sync` worker + repeatable polling scheduler with `diffTimetableChange` notifications (`1/1` integration test passing).
+- **Phase 4:**
+  - `apps/web`: Next.js App Router + React + Tailwind CSS implementing the approved Figma design system (`Fraunces` + `Plus Jakarta Sans` + `JetBrains Mono`, Light & Dark modes, Deep Pine sidebar + mobile floating pill nav) across all 10 routes (`/login`, `/register`, `/onboarding`, `/`, `/courses`, `/timetable`, `/conflicts`, `/scenarios`, `/semester`, `/settings`).
+- **Full Monorepo Docker Verification (All Passing):**
+  - `make typecheck` (7/7 packages) — PASS
+  - `make lint` (7/7 packages) — PASS
+  - `make test` (`25/25` Vitest tests across `domain`, `scheduling-engine`, `uef-connectors`, `api`, `worker`) — PASS
+  - `apps/web` production build (`13/13` routes) — PASS
+  - `docker compose up -d` — All 5 containers (`postgres`, `redis`, `api`, `worker`, `web`) healthy & running (`http://localhost:3000` & `http://localhost:4000`).
 
 ## Recommended Next Action
-- **Option A (Design-First):** Reconnect Mobbin MCP, grant Chrome Files & Folders access for Pinterest, and connect the Doop Design MCP server so we can run the full Mobbin + Pinterest exploration and build the Gen-Z lifestyle prototype in Doop Design.
-- **Option B (Parallel Backend):** While setting up Doop/Mobbin/Chrome, we can start **Phase 2** (`packages/domain`, `packages/db`, and the 100% deterministic `packages/scheduling-engine` + Vitest tests inside Docker) while keeping `apps/web` untouched until the Doop Design prototype is approved.
+- **Phase 5:** Run containerised Playwright E2E tests, perform security/accessibility/design-parity audit, and verify multi-stage production Docker builds (`Dockerfile`).

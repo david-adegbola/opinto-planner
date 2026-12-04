@@ -1,0 +1,279 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  BookOpen,
+  Calendar,
+  GanttChartSquare,
+  GitCompareArrows,
+  LayoutDashboard,
+  LogOut,
+  Moon,
+  RotateCcw,
+  Settings,
+  Sparkles,
+  Sun,
+  Trees,
+  X,
+} from "lucide-react";
+import { usePlanner } from "@/components/PlannerProvider";
+import { DemoDataBadge } from "@/components/Badges";
+
+interface NavItem {
+  href: string;
+  label: string;
+  mobileLabel?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  showConflictCount?: boolean;
+}
+
+const DESKTOP_NAV: NavItem[] = [
+  { href: "/", label: "Dashboard", mobileLabel: "Today", icon: LayoutDashboard },
+  { href: "/courses", label: "My Courses", icon: BookOpen },
+  { href: "/timetable", label: "Timetable", mobileLabel: "Schedule", icon: Calendar },
+  {
+    href: "/conflicts",
+    label: "Conflict Centre",
+    mobileLabel: "Conflicts",
+    icon: AlertTriangle,
+    showConflictCount: true,
+  },
+  { href: "/scenarios", label: "Scenario Planner", mobileLabel: "Scenarios", icon: GitCompareArrows },
+  { href: "/semester", label: "Semester Planner", icon: GanttChartSquare },
+  { href: "/settings", label: "Settings & Feeds", icon: Settings },
+];
+
+const MOBILE_NAV: NavItem[] = [
+  DESKTOP_NAV[0]!,
+  DESKTOP_NAV[2]!,
+  DESKTOP_NAV[3]!,
+  DESKTOP_NAV[4]!,
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const {
+    user,
+    overview,
+    isDemoActive,
+    theme,
+    toggleTheme,
+    resetDemoMode,
+    logout,
+    toasts,
+    dismissToast,
+  } = usePlanner();
+
+  const totalConflicts = overview?.evaluation.kpis.totalConflictsCount ?? 0;
+
+  async function handleLogout() {
+    await logout();
+    router.push("/login");
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas text-text-primary lg:flex">
+      {/* Persistent Desktop Left Navigation Rail (248px) */}
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[248px] lg:shrink-0 lg:flex-col lg:justify-between lg:bg-sidebar lg:px-4 lg:py-6 lg:text-text-on-dark">
+        <div className="space-y-6">
+          {/* Brand Mark */}
+          <Link href="/" className="flex items-center gap-3 px-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/12 text-[#CBE0D2]">
+              <Trees className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-display text-lg font-semibold leading-tight text-white">
+                UEF Planner
+              </div>
+              <div className="truncate text-[11px] font-medium text-white/65">
+                {user?.homeCampus === "kuopio" ? "Kuopio" : "Joensuu"} · SuFoBe + DS
+              </div>
+            </div>
+          </Link>
+
+          {/* Primary Navigation */}
+          <nav aria-label="Main navigation" className="space-y-1">
+            {DESKTOP_NAV.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`group flex items-center justify-between rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-white/14 text-white"
+                      : "text-white/75 hover:bg-white/8 hover:text-white"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon className="h-4 w-4 shrink-0 opacity-90" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.showConflictCount && totalConflicts > 0 && (
+                    <span className="font-metric inline-flex min-w-[22px] items-center justify-center rounded-full bg-[#D94A2B] px-1.5 py-0.5 text-[11px] font-bold text-white">
+                      {totalConflicts}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Docked Area: Demo Card + User Controls */}
+        <div className="space-y-3">
+          {isDemoActive && (
+            <div className="rounded-[16px] border border-[#F7E0B0]/25 bg-white/8 p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#F7E0B0]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Demo Mode Active
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-white/75">
+                Exploring Joensuu SuFoBe + Data Science sample semester.
+              </p>
+              <button
+                type="button"
+                onClick={() => void resetDemoMode()}
+                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-white/12 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset Demo Data
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 rounded-[14px] bg-black/15 px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="truncate text-xs font-semibold text-white">
+                {user?.displayName ?? "UEF Student"}
+              </div>
+              <div className="truncate text-[11px] text-white/60">{user?.email ?? ""}</div>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle dark mode"
+                title="Toggle dark mode"
+                className="rounded-lg p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
+              >
+                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                aria-label="Sign out"
+                title="Sign out"
+                className="rounded-lg p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile Top Header (< 1024px) */}
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border-default bg-canvas/90 px-4 py-3 backdrop-blur lg:hidden">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-sidebar text-[#CBE0D2]">
+              <Trees className="h-4 w-4" />
+            </div>
+            <span className="font-display text-base font-semibold text-text-primary">
+              UEF Planner
+            </span>
+          </Link>
+          <div className="flex items-center gap-2">
+            {isDemoActive && <DemoDataBadge compact />}
+            <Link
+              href="/courses"
+              aria-label="My Courses"
+              className="rounded-lg border border-border-default bg-surface p-2 text-text-secondary"
+            >
+              <BookOpen className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              className="rounded-lg border border-border-default bg-surface p-2 text-text-secondary"
+            >
+              <Settings className="h-4 w-4" />
+            </Link>
+          </div>
+        </header>
+
+        {/* Main Workspace Canvas */}
+        <main className="mx-auto w-full max-w-[1260px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-9 lg:pb-10 lg:pt-8">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Floating Deep Pine Pill Bottom Navigation (< 1024px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-28px)] max-w-[400px] -translate-x-1/2 items-center justify-around rounded-full bg-sidebar px-2 py-2 text-text-on-dark shadow-floating-nav lg:hidden"
+      >
+        {MOBILE_NAV.map((item) => {
+          const Icon = item.icon;
+          const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[11px] font-semibold transition ${
+                isActive ? "bg-white/15 text-white" : "text-white/70"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{item.mobileLabel ?? item.label}</span>
+              {item.showConflictCount && totalConflicts > 0 && (
+                <span className="font-metric absolute right-3 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D94A2B] px-1 text-[10px] font-bold text-white">
+                  {totalConflicts}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Toast Notifications */}
+      {toasts.length > 0 && (
+        <div className="fixed bottom-20 right-4 z-50 flex max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6">
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              className={`flex items-start justify-between gap-3 rounded-[14px] border px-4 py-3 text-sm font-medium shadow-bento ${
+                toast.tone === "error"
+                  ? "border-critical/30 bg-critical-bg text-critical"
+                  : toast.tone === "warning"
+                    ? "border-warning/30 bg-warning-bg text-warning"
+                    : toast.tone === "success"
+                      ? "border-resolved/30 bg-resolved-bg text-resolved"
+                      : "border-border-default bg-surface text-text-primary"
+              }`}
+            >
+              <span>{toast.text}</span>
+              <button
+                type="button"
+                onClick={() => dismissToast(toast.id)}
+                className="opacity-70 hover:opacity-100"
+                aria-label="Dismiss notification"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

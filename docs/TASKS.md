@@ -7,37 +7,37 @@
 - [x] Create Docker-first development environment files (`compose.yaml`, `Makefile`, `.env.example`, `.dockerignore`, `.gitignore`)
 - [x] Configure Git workflow, `CONTRIBUTING.md`, production `Dockerfile`, PR template, and GitHub Actions CI/CD (`.github/workflows/ci.yml`, `.github/workflows/deploy.yml`)
 
-## Phase 1: UI/UX Exploration & Doop Design Prototype
-- [ ] Explore Mobbin references (dashboards, calendars, conflict/alert flows, comparison cards)
-- [ ] Explore Pinterest references (Gen-Z lifestyle apps, bento planners, warm expressive UI palettes)
-- [ ] Document visual exploration & design direction in `docs/DESIGN_RESEARCH.md`
-- [ ] Connect / verify Doop Design workflow and build design system tokens & components
-- [ ] Prototype all 7 core screens + auth/onboarding + key states (Desktop & Mobile) in Doop Design
-- [ ] Conduct design review and obtain user approval
-- [ ] Produce `docs/DESIGN_SYSTEM.md` and `docs/DESIGN_IMPLEMENTATION.md` handoff specs
+## Phase 1: UI/UX Exploration & Figma Prototype (ADR-007)
+- [x] Explore Mobbin references (dashboards, calendars, conflict/alert flows, comparison cards)
+- [x] Explore Pinterest references (Gen-Z lifestyle apps, bento planners, warm expressive UI palettes)
+- [x] Document visual exploration & design direction in `docs/DESIGN_RESEARCH.md`
+- [x] Create Figma file (`UEF Intelligent Course Planner — Prototype & Design System`) and build design system tokens (Light/Dark modes, CSS `var()` syntax), text/effect styles & core components
+- [x] Prototype all 7 core screens + auth/onboarding + key states (Desktop `1440px` & Mobile `390px`) in Figma
+- [x] Conduct design review and obtain user approval
+- [x] Produce `docs/DESIGN_SYSTEM.md` and `docs/DESIGN_IMPLEMENTATION.md` handoff specs
 
 ## Phase 2: Monorepo Scaffold, Database & Scheduling Engine
-- [ ] Scaffold pnpm workspaces + Dockerfiles (`web`, `api`, `worker`) and verify `make up`
-- [ ] Implement `packages/domain` types, Zod schemas, provenance & severity enums
-- [ ] Implement `packages/db` Drizzle schema, initial migration, and UEF SuFoBe + Data Science demo seed
-- [ ] Implement `packages/scheduling-engine` (overlap detection, travel-time checks, severity, compromises, scenario diff, workload)
-- [ ] Write and verify Vitest test suite covering all 8 required UEF scheduling scenarios
+- [x] Scaffold pnpm workspaces + Dockerfiles (`web`, `api`, `worker`) and verify `make up`
+- [x] Implement `packages/domain` types, Zod schemas, provenance & severity enums
+- [x] Implement `packages/db` Drizzle schema, initial migration, and UEF SuFoBe + Data Science demo seed
+- [x] Implement `packages/scheduling-engine` (overlap detection, travel-time checks, severity, compromises, scenario diff, workload)
+- [x] Write and verify Vitest test suite covering all 8 required UEF scheduling scenarios
 
 ## Phase 3: Backend API, Auth & UEF Ingestion Worker
-- [ ] Implement multi-user auth (register, login, logout, session middleware, Argon2id)
-- [ ] Implement REST endpoints for semesters, courses, teaching groups, sessions, conflicts, scenarios, notifications
-- [ ] Implement `packages/uef-connectors` (Lukkarikone/Moodle `.ics` parser, `Europe/Helsinki` RRULE/EXDATE, deduplication, UEF buildings, SSRF guard, AES-256-GCM encryption)
-- [ ] Implement `apps/worker` BullMQ scheduled feed polling, change diffing, and notification creation
-- [ ] Run containerised API & worker integration tests
+- [x] Implement multi-user auth (register, login, logout, session middleware, Argon2id)
+- [x] Implement REST endpoints for semesters, courses, teaching groups, sessions, conflicts, scenarios, notifications
+- [x] Implement `packages/uef-connectors` (Lukkarikone/Moodle `.ics` parser, `Europe/Helsinki` RRULE/EXDATE, deduplication, UEF buildings, SSRF guard, AES-256-GCM encryption)
+- [x] Implement `apps/worker` BullMQ scheduled feed polling, change diffing, and notification creation
+- [x] Run containerised API & worker integration tests
 
 ## Phase 4: Approved Frontend Implementation
-- [ ] Implement approved design tokens, typography, and reusable components in `apps/web`
-- [ ] Implement Auth & Onboarding screens
-- [ ] Implement Dashboard & My Courses screens
-- [ ] Implement Timetable (Weekly/Monthly/Semester) screen
-- [ ] Implement Conflict Centre & Scenario Planner screens
-- [ ] Implement Semester Planner & Settings/Integrations screens
-- [ ] Verify mobile responsiveness & provenance/demo badges across all screens
+- [x] Implement approved design tokens, typography, and reusable components in `apps/web`
+- [x] Implement Auth & Onboarding screens
+- [x] Implement Dashboard & My Courses screens
+- [x] Implement Timetable (Weekly/Monthly/Semester) screen
+- [x] Implement Conflict Centre & Scenario Planner screens
+- [x] Implement Semester Planner & Settings/Integrations screens
+- [x] Verify mobile responsiveness & provenance/demo badges across all screens
 
 ## Phase 5: Verification, QA Review & Hardening
 - [ ] Run containerised Playwright E2E test suite
