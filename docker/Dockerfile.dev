@@ -1,0 +1,12 @@
+FROM node:22-alpine
+
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+ENV TZ="Europe/Helsinki"
+
+RUN apk add --no-cache tzdata libc6-compat && corepack enable && corepack prepare pnpm@9 --activate
+
+WORKDIR /app
+
+# Dependencies are installed inside the container when the monorepo packages are scaffolded in Phase 2.
+CMD ["sh"]

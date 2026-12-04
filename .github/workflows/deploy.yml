@@ -1,0 +1,131 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Target deployment environment"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+      image_tag:
+        description: "Optional existing commit SHA tag to promote or rollback (e.g. sha-abc1234)"
+        required: false
+        type: string
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-publish:
+    name: Build & Tag Reproducible Docker Images
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      workspace_ready: ${{ steps.workspace.outputs.ready }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute immutable SHA tag
+        id: meta
+        run: |
+          if [ -n "${{ inputs.image_tag }}" ]; then
+            echo "image_tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            SHORT_SHA=$(git rev-parse --short=7 HEAD)
+            echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check if Node workspace is scaffolded
+        id: workspace
+        run: |
+          if [ -f package.json ] && [ -f pnpm-workspace.yaml ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Workspace not yet scaffolded (Phase 0/1); skipping image publish until Phase 2."
+          fi
+
+      - name: Set up Docker Buildx
+        if: steps.workspace.outputs.ready == 'true' && inputs.image_tag == ''
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: steps.workspace.outputs.ready == 'true' && inputs.image_tag == ''
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push api, worker, and web images
+        if: steps.workspace.outputs.ready == 'true' && inputs.image_tag == ''
+        run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          TAG="${{ steps.meta.outputs.image_tag }}"
+          for TARGET in api worker web; do
+            IMAGE="${REGISTRY}/${REPO_LOWER}-${TARGET}:${TAG}"
+            docker buildx build \
+              --target "$TARGET" \
+              --tag "$IMAGE" \
+              --push \
+              .
+          done
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: build-and-publish
+    if: >-
+      needs.build-and-publish.outputs.workspace_ready == 'true' &&
+      (github.event_name == 'push' || inputs.target_environment == 'staging' || inputs.target_environment == 'production')
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_APP_URL }}
+    steps:
+      - name: Run database migrations & deploy staging
+        run: |
+          echo "Deploying tag ${{ needs.build-and-publish.outputs.image_tag }} to staging."
+          echo "Configure STAGING_DEPLOY_WEBHOOK or SSH runner in GitHub Environment 'staging' before first hosted release."
+
+      - name: Verify staging health check
+        if: vars.STAGING_API_HEALTH_URL != ''
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 "${{ vars.STAGING_API_HEALTH_URL }}"
+
+  deploy-production:
+    name: Deploy to Production (Requires Approval)
+    needs: [build-and-publish, deploy-staging]
+    if: >-
+      needs.build-and-publish.outputs.workspace_ready == 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.target_environment == 'production'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_APP_URL }}
+    steps:
+      - name: Run safe database migrations & deploy production
+        run: |
+          echo "Deploying approved tag ${{ needs.build-and-publish.outputs.image_tag }} to production."
+          echo "Configure GitHub Environment 'production' with required reviewers before enabling live deployments."
+
+      - name: Verify production health check
+        if: vars.PRODUCTION_API_HEALTH_URL != ''
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 "${{ vars.PRODUCTION_API_HEALTH_URL }}"

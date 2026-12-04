@@ -1,0 +1,45 @@
+# Development Tasks — UEF Intelligent Course Planner
+
+## Phase 0: Project Bootstrap & Documentation
+- [x] Research UEF ecosystem (Peppi, Opas, Lukkarikone, Moodle, EXAM, campuses, SuFoBe + Data Science)
+- [x] Create `/docs` specification suite (`PRODUCT.md`, `REQUIREMENTS.md`, `USER_FLOWS.md`, `FEATURES.md`, `UEF_RESEARCH.md`, `ARCHITECTURE.md`, `TECH_STACK.md`, `DATABASE.md`, `INTEGRATIONS.md`, `SECURITY.md`, `DESIGN_BRIEF.md`, `SCREENS.md`, `IMPLEMENTATION_PLAN.md`, `TASKS.md`, `TESTING.md`, `DEPLOYMENT.md`, `DECISIONS.md`, `STATUS.md`)
+- [x] Create permanent AI agent instructions (`AGENTS.md`, `CLAUDE.md`)
+- [x] Create Docker-first development environment files (`compose.yaml`, `Makefile`, `.env.example`, `.dockerignore`, `.gitignore`)
+- [x] Configure Git workflow, `CONTRIBUTING.md`, production `Dockerfile`, PR template, and GitHub Actions CI/CD (`.github/workflows/ci.yml`, `.github/workflows/deploy.yml`)
+
+## Phase 1: UI/UX Exploration & Doop Design Prototype
+- [ ] Explore Mobbin references (dashboards, calendars, conflict/alert flows, comparison cards)
+- [ ] Explore Pinterest references (Gen-Z lifestyle apps, bento planners, warm expressive UI palettes)
+- [ ] Document visual exploration & design direction in `docs/DESIGN_RESEARCH.md`
+- [ ] Connect / verify Doop Design workflow and build design system tokens & components
+- [ ] Prototype all 7 core screens + auth/onboarding + key states (Desktop & Mobile) in Doop Design
+- [ ] Conduct design review and obtain user approval
+- [ ] Produce `docs/DESIGN_SYSTEM.md` and `docs/DESIGN_IMPLEMENTATION.md` handoff specs
+
+## Phase 2: Monorepo Scaffold, Database & Scheduling Engine
+- [ ] Scaffold pnpm workspaces + Dockerfiles (`web`, `api`, `worker`) and verify `make up`
+- [ ] Implement `packages/domain` types, Zod schemas, provenance & severity enums
+- [ ] Implement `packages/db` Drizzle schema, initial migration, and UEF SuFoBe + Data Science demo seed
+- [ ] Implement `packages/scheduling-engine` (overlap detection, travel-time checks, severity, compromises, scenario diff, workload)
+- [ ] Write and verify Vitest test suite covering all 8 required UEF scheduling scenarios
+
+## Phase 3: Backend API, Auth & UEF Ingestion Worker
+- [ ] Implement multi-user auth (register, login, logout, session middleware, Argon2id)
+- [ ] Implement REST endpoints for semesters, courses, teaching groups, sessions, conflicts, scenarios, notifications
+- [ ] Implement `packages/uef-connectors` (Lukkarikone/Moodle `.ics` parser, `Europe/Helsinki` RRULE/EXDATE, deduplication, UEF buildings, SSRF guard, AES-256-GCM encryption)
+- [ ] Implement `apps/worker` BullMQ scheduled feed polling, change diffing, and notification creation
+- [ ] Run containerised API & worker integration tests
+
+## Phase 4: Approved Frontend Implementation
+- [ ] Implement approved design tokens, typography, and reusable components in `apps/web`
+- [ ] Implement Auth & Onboarding screens
+- [ ] Implement Dashboard & My Courses screens
+- [ ] Implement Timetable (Weekly/Monthly/Semester) screen
+- [ ] Implement Conflict Centre & Scenario Planner screens
+- [ ] Implement Semester Planner & Settings/Integrations screens
+- [ ] Verify mobile responsiveness & provenance/demo badges across all screens
+
+## Phase 5: Verification, QA Review & Hardening
+- [ ] Run containerised Playwright E2E test suite
+- [ ] Perform reviewer-mode security, accessibility, and design-parity audit
+- [ ] Verify production Docker builds and update `docs/STATUS.md`
