@@ -11,7 +11,12 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { PeriodDefinition } from "@uef-planner/domain";
+import type {
+  CalendarFeedProvider,
+  Campus,
+  HomeCampus,
+  PeriodDefinition,
+} from "@uef-planner/domain";
 
 // PostgreSQL enums matching docs/DATABASE.md & @uef-planner/domain
 export const sourceTypeEnum = pgEnum("source_type", [
@@ -53,6 +58,10 @@ export const availabilityFlagEnum = pgEnum("availability_flag", ["yes", "no", "u
 export const calendarFeedProviderEnum = pgEnum("calendar_feed_provider", [
   "uef_lukkarikone",
   "uef_moodle",
+  "peppi_lukkarikone",
+  "sisu_calendar",
+  "timeedit",
+  "moodle",
   "generic_ics",
 ]);
 
@@ -78,7 +87,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   displayName: text("display_name").notNull(),
-  homeCampus: homeCampusEnum("home_campus").notNull().default("joensuu"),
+  homeInstitutionId: text("home_institution_id").notNull().default("uef"),
+  homeCampus: text("home_campus").$type<HomeCampus>().notNull().default("joensuu"),
   majorProgramme: text("major_programme"),
   minorProgramme: text("minor_programme"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -109,6 +119,7 @@ export const semesters = pgTable(
     name: text("name").notNull(),
     academicYear: text("academic_year").notNull(),
     term: academicTermEnum("term").notNull(),
+    institutionId: text("institution_id").notNull().default("uef"),
     targetEcts: numeric("target_ects", { precision: 4, scale: 1 }).notNull().default("30.0"),
     periodsJson: jsonb("periods_json").$type<PeriodDefinition[]>().notNull().default([]),
     isActive: boolean("is_active").notNull().default(true),
@@ -132,9 +143,10 @@ export const courses = pgTable(
     title: text("title").notNull(),
     ects: numeric("ects", { precision: 4, scale: 1 }).notNull(),
     role: courseRoleEnum("role").notNull().default("major"),
+    institutionId: text("institution_id"),
     programmeName: text("programme_name"),
     periodTags: text("period_tags").array().notNull().default([]),
-    campus: campusEnum("campus").notNull().default("joensuu"),
+    campus: text("campus").$type<Campus>().notNull().default("joensuu"),
     colourToken: text("colour_token"),
     description: text("description"),
     assessmentInfo: text("assessment_info"),
@@ -190,7 +202,8 @@ export const calendarFeeds = pgTable(
     semesterId: uuid("semester_id")
       .notNull()
       .references(() => semesters.id, { onDelete: "cascade" }),
-    provider: calendarFeedProviderEnum("provider").notNull(),
+    institutionId: text("institution_id"),
+    provider: text("provider").$type<CalendarFeedProvider>().notNull(),
     label: text("label").notNull(),
     urlEncrypted: text("url_encrypted").notNull(),
     pollIntervalMinutes: integer("poll_interval_minutes").notNull().default(60),
@@ -216,7 +229,7 @@ export const teachingSessions = pgTable(
     activityType: activityTypeEnum("activity_type").notNull(),
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),
     endAt: timestamp("end_at", { withTimezone: true }).notNull(),
-    campus: campusEnum("campus").notNull().default("joensuu"),
+    campus: text("campus").$type<Campus>().notNull().default("joensuu"),
     building: text("building"),
     room: text("room"),
     isOnline: boolean("is_online").notNull().default(false),

@@ -111,7 +111,7 @@ export function inferActivityType(
     return "lecture";
   }
 
-  return provider === "uef_moodle" ? "deadline" : "lecture";
+  return provider === "uef_moodle" || provider === "moodle" ? "deadline" : "lecture";
 }
 
 /**

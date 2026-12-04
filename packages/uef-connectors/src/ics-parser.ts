@@ -12,12 +12,14 @@ import {
   extractUefCourseCode,
   inferActivityType,
   parseUefLocation,
+  type ParsedUefLocation,
 } from "./uef-parser.js";
 
 export interface NormalizedCourseInput {
   code: string;
   title: string;
   campus: Campus;
+  institutionId?: string;
   sourceType: SourceType;
   sourceRef: string;
 }
@@ -50,6 +52,7 @@ export interface NormalizedFeedResult {
 
 export interface ParseIcsOptions {
   provider?: CalendarFeedProvider;
+  institutionId?: string;
   sourceType?: SourceType;
   sourceRef?: string;
   /** Optional expansion lower bound (ISO string). Defaults to 1 year before now. */
@@ -58,6 +61,16 @@ export interface ParseIcsOptions {
   windowEndIso?: string;
   /** Hard safety cap per recurring event. Defaults to 250. */
   maxOccurrencesPerEvent?: number;
+  /** Optional adapter-specific course code extractor */
+  extractCourseCode?: (summary: string, description?: string | null) => string | null;
+  /** Optional adapter-specific location parser */
+  parseLocation?: (
+    location?: string | null,
+    summary?: string | null,
+    description?: string | null,
+  ) => ParsedUefLocation;
+  /** Optional adapter-specific course title cleaner */
+  cleanTitle?: (summary: string, courseCode: string | null) => string;
 }
 
 function getPropTzid(comp: ICAL.Component, propName: string): string | null {
@@ -280,11 +293,15 @@ export function parseIcsContent(
       return;
     }
 
-    const extractedCode = extractUefCourseCode(summary, description);
+    const extractCodeFn = options?.extractCourseCode ?? extractUefCourseCode;
+    const parseLocationFn = options?.parseLocation ?? parseUefLocation;
+    const cleanTitleFn = options?.cleanTitle ?? cleanCourseTitle;
+
+    const extractedCode = extractCodeFn(summary, description);
     const courseCode = extractedCode ?? `ICS-${externalUid.slice(0, 8).toUpperCase()}`;
-    const courseTitle = cleanCourseTitle(summary, extractedCode);
+    const courseTitle = cleanTitleFn(summary, extractedCode);
     const activityType = inferActivityType(summary, description, provider);
-    const parsedLocation = parseUefLocation(locationStr, summary);
+    const parsedLocation = parseLocationFn(locationStr, summary, description);
     const { groupName, componentSlot } = inferGroupNameAndSlot(summary, activityType);
 
     if (!coursesMap.has(courseCode)) {
@@ -292,6 +309,7 @@ export function parseIcsContent(
         code: courseCode,
         title: courseTitle,
         campus: parsedLocation.campus,
+        ...(options?.institutionId ? { institutionId: options.institutionId } : {}),
         sourceType,
         sourceRef,
       });

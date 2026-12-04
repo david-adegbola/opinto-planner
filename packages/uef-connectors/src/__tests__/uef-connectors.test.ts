@@ -2,8 +2,14 @@ import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   FeedSecurityError,
+  GenericIcsAdapter,
   IcsFeedProvider,
+  MoodleIcsAdapter,
+  PeppiLukkarikoneAdapter,
+  SisuCalendarAdapter,
+  TimeEditAdapter,
   decryptFeedUrl,
+  detectInstitutionFromUrl,
   encryptFeedUrl,
   extractUefCourseCode,
   inferActivityType,
@@ -11,6 +17,7 @@ import {
   maskFeedUrl,
   parseIcsContent,
   parseUefLocation,
+  resolveAdapter,
   validateFeedUrl,
 } from "../index.js";
 
@@ -199,5 +206,171 @@ describe("packages/uef-connectors — ICS Parsing, RRULE/EXDATE & Europe/Helsink
     expect(result.sessions[0]?.courseCode).toBe("3621310");
     expect(result.sessions[0]?.activityType).toBe("workshop");
     expect(result.sessions[0]?.building).toBe("Natura");
+  });
+});
+
+describe("packages/uef-connectors — Finland-Wide Modular Institution Adapters", () => {
+  it("parses Sisu Study Calendar ICS feeds for Aalto, HY, TUNI, and JYU", () => {
+    const sisuAdapter = new SisuCalendarAdapter("aalto");
+
+    expect(sisuAdapter.extractCourseCode("CS-A1110 Programming 1 Lecture")).toBe("CS-A1110");
+    expect(sisuAdapter.extractCourseCode("CSM14101 Machine Learning")).toBe("CSM14101");
+    expect(sisuAdapter.extractCourseCode("COMP.CS.100 Programming 1")).toBe("COMP.CS.100");
+    expect(sisuAdapter.extractCourseCode("TIEA211 Algorithms")).toBe("TIEA211");
+
+    const sisuIcs = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "BEGIN:VEVENT",
+      "UID:aalto-cs-a1110-1@sisu.aalto.fi",
+      "SUMMARY:CS-A1110 Programming 1 Lecture",
+      "LOCATION:CS Building T2, Otaniemi",
+      "DTSTART;TZID=Europe/Helsinki:20260908T101500",
+      "DTEND;TZID=Europe/Helsinki:20260908T120000",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:hy-csm14101-1@sisu.helsinki.fi",
+      "SUMMARY:CSM14101 Distributed Systems Seminar",
+      "LOCATION:Exactum CK112, Kumpula",
+      "DTSTART;TZID=Europe/Helsinki:20260908T141500",
+      "DTEND;TZID=Europe/Helsinki:20260908T160000",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const result = sisuAdapter.parseIcs(sisuIcs, {
+      parseOptions: {
+        windowStartIso: "2026-09-01T00:00:00Z",
+        windowEndIso: "2026-12-31T23:59:59Z",
+      },
+    });
+
+    expect(result.courses).toHaveLength(2);
+    expect(result.courses[0]?.code).toBe("CS-A1110");
+    expect(result.courses[0]?.institutionId).toBe("aalto");
+    expect(result.sessions[0]?.campus).toBe("otaniemi");
+    expect(result.sessions[0]?.building).toBe("CS Building");
+    expect(result.sessions[0]?.room).toBe("T2");
+
+    expect(result.courses[1]?.code).toBe("CSM14101");
+    expect(result.sessions[1]?.campus).toBe("kumpula");
+    expect(result.sessions[1]?.building).toBe("Exactum");
+    expect(result.sessions[1]?.room).toBe("CK112");
+    expect(result.sessions[1]?.activityType).toBe("seminar");
+  });
+
+  it("parses LUT and LAB TimeEdit multi-field ICS feeds accurately", () => {
+    const lutAdapter = new TimeEditAdapter("lut");
+    const timeEditIcs = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "BEGIN:VEVENT",
+      "UID:lut-te-1@timeedit.net",
+      "SUMMARY:CT60A0203, Introduction to Programming, Lecture, Group 1",
+      "LOCATION:Room 1318, Skinnarila, Lappeenranta",
+      "DTSTART;TZID=Europe/Helsinki:20260910T100000",
+      "DTEND;TZID=Europe/Helsinki:20260910T120000",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:lab-te-1@timeedit.net",
+      "SUMMARY:AT00BT12, Service Design, Workshop",
+      "LOCATION:M19_A204, Niemi, Lahti",
+      "DTSTART;TZID=Europe/Helsinki:20260910T140000",
+      "DTEND;TZID=Europe/Helsinki:20260910T160000",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const result = lutAdapter.parseIcs(timeEditIcs, {
+      parseOptions: {
+        windowStartIso: "2026-09-01T00:00:00Z",
+        windowEndIso: "2026-12-31T23:59:59Z",
+      },
+    });
+
+    expect(result.courses).toHaveLength(2);
+    expect(result.courses[0]?.code).toBe("CT60A0203");
+    expect(result.courses[0]?.title).toBe("Introduction to Programming");
+    expect(result.sessions[0]?.campus).toBe("skinnarila");
+    expect(result.sessions[0]?.building).toBe("Skinnarila");
+    expect(result.sessions[0]?.room).toBe("1318");
+
+    expect(result.courses[1]?.code).toBe("AT00BT12");
+    expect(result.courses[1]?.title).toBe("Service Design");
+    expect(result.sessions[1]?.campus).toBe("niemi");
+    expect(result.sessions[1]?.building).toBe("Niemi");
+    expect(result.sessions[1]?.activityType).toBe("workshop");
+  });
+
+  it("parses Peppi / Lukkarikone ICS feeds for Metropolia UAS and UEF", () => {
+    const metropoliaAdapter = new PeppiLukkarikoneAdapter("metropolia");
+    const metropoliaIcs = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "BEGIN:VEVENT",
+      "UID:metro-1@lukkarit.metropolia.fi",
+      "SUMMARY:TX00EY24-3001 Web Development Lab",
+      "LOCATION:Myllypuro MPA1012",
+      "DTSTART;TZID=Europe/Helsinki:20260911T090000",
+      "DTEND;TZID=Europe/Helsinki:20260911T113000",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const metroResult = metropoliaAdapter.parseIcs(metropoliaIcs, {
+      parseOptions: {
+        windowStartIso: "2026-09-01T00:00:00Z",
+        windowEndIso: "2026-12-31T23:59:59Z",
+      },
+    });
+    expect(metroResult.courses[0]?.code).toBe("TX00EY24-3001");
+    expect(metroResult.courses[0]?.institutionId).toBe("metropolia");
+    expect(metroResult.sessions[0]?.campus).toBe("myllypuro");
+    expect(metroResult.sessions[0]?.building).toBe("Myllypuro");
+    expect(metroResult.sessions[0]?.room).toBe("MPA1012");
+    expect(metroResult.sessions[0]?.activityType).toBe("lab");
+
+    const uefAdapter = new PeppiLukkarikoneAdapter("uef");
+    expect(uefAdapter.adapterId).toBe("uef_lukkarikone");
+    expect(uefAdapter.parseLocation("Borealis BOR150")).toEqual({
+      campus: "joensuu",
+      building: "Borealis",
+      room: "BOR150",
+      isOnline: false,
+    });
+  });
+
+  it("auto-detects Finnish institutions from feed URLs and resolves the right adapter", () => {
+    expect(detectInstitutionFromUrl("https://lukkarit.uef.fi/ical/abc")?.id).toBe("uef");
+    expect(detectInstitutionFromUrl("https://sisu.aalto.fi/student/api/ical/xyz")?.id).toBe(
+      "aalto",
+    );
+    expect(detectInstitutionFromUrl("https://studies.helsinki.fi/ical/123")?.id).toBe("helsinki");
+    expect(detectInstitutionFromUrl("https://lukkarit.metropolia.fi/ical/999")?.id).toBe(
+      "metropolia",
+    );
+    expect(detectInstitutionFromUrl("https://cloud.timeedit.net/lut/web/public/ri.ics")?.id).toBe(
+      "lut",
+    );
+    expect(detectInstitutionFromUrl("https://cloud.timeedit.net/lab/web/public/ri.ics")?.id).toBe(
+      "lab",
+    );
+    expect(detectInstitutionFromUrl("not-a-valid-url")).toBeUndefined();
+
+    expect(resolveAdapter({ url: "https://sisu.aalto.fi/ical/1" })).toBeInstanceOf(
+      SisuCalendarAdapter,
+    );
+    expect(
+      resolveAdapter({ url: "https://cloud.timeedit.net/lut/web/public/ri.ics" }),
+    ).toBeInstanceOf(TimeEditAdapter);
+    expect(resolveAdapter({ url: "https://lukkarit.metropolia.fi/ical/1" })).toBeInstanceOf(
+      PeppiLukkarikoneAdapter,
+    );
+    expect(resolveAdapter({ url: "https://elearn.uef.fi/calendar/export.php" })).toBeInstanceOf(
+      MoodleIcsAdapter,
+    );
+    expect(resolveAdapter({ institutionId: "jyu" })).toBeInstanceOf(SisuCalendarAdapter);
+    expect(resolveAdapter({ institutionId: "lab" })).toBeInstanceOf(TimeEditAdapter);
+    expect(resolveAdapter({ provider: "generic_ics" })).toBeInstanceOf(GenericIcsAdapter);
   });
 });

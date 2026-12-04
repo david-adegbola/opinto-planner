@@ -39,10 +39,15 @@ export const SEVERITY_RANK: Record<ConflictSeverity, number> = {
   LOW: 1,
 };
 
-export const CampusSchema = z.enum(["joensuu", "kuopio", "online", "hybrid"]);
+export const KNOWN_CAMPUSES = ["joensuu", "kuopio", "online", "hybrid", "other"] as const;
+
+export const CampusSchema = z.string().trim().min(1).max(64);
 export type Campus = z.infer<typeof CampusSchema>;
 
-export const HomeCampusSchema = z.enum(["joensuu", "kuopio", "online"]);
+export const SessionCampusSchema = CampusSchema;
+export type SessionCampus = Campus;
+
+export const HomeCampusSchema = z.string().trim().min(1).max(64);
 export type HomeCampus = z.infer<typeof HomeCampusSchema>;
 
 export const AcademicTermSchema = z.enum(["autumn", "spring", "summer"]);
@@ -72,7 +77,15 @@ export type AvailabilityFlag = z.infer<typeof AvailabilityFlagSchema>;
 export const UefPeriodIdSchema = z.enum(["P1", "P2", "P3", "P4", "FULL_SEMESTER", "SUMMER"]);
 export type UefPeriodId = z.infer<typeof UefPeriodIdSchema>;
 
-export const CalendarFeedProviderSchema = z.enum(["uef_lukkarikone", "uef_moodle", "generic_ics"]);
+export const CalendarFeedProviderSchema = z.enum([
+  "uef_lukkarikone",
+  "uef_moodle",
+  "peppi_lukkarikone",
+  "sisu_calendar",
+  "timeedit",
+  "moodle",
+  "generic_ics",
+]);
 export type CalendarFeedProvider = z.infer<typeof CalendarFeedProviderSchema>;
 
 export const CalendarFeedStatusSchema = z.enum(["active", "paused", "error"]);

@@ -174,8 +174,9 @@ export function detectRawConflicts(
           });
         }
 
-        // Once gap exceeds max possible threshold (cross-campus), later sessions on this day are safe
+        // Once gap exceeds max possible threshold (longest inter-city Finnish transit), later sessions on this day are safe
         const maxThreshold = Math.max(
+          360,
           options?.crossCampusMinMinutes ?? 150,
           options?.sameCampusBuildingMinMinutes ?? 15,
         );

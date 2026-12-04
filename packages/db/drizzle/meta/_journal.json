@@ -8,6 +8,13 @@
       "when": 1764850000000,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1764860000000,
+      "tag": "0001_finnish_institutions",
+      "breakpoints": true
     }
   ]
 }

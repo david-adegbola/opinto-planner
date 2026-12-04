@@ -1,9 +1,10 @@
 import type { Campus } from "./enums.js";
+import { getFinnishTravelRequirement } from "./finland-travel.js";
 
 export interface UefBuildingInfo {
   readonly code: string;
   readonly name: string;
-  readonly campus: Exclude<Campus, "online" | "hybrid">;
+  readonly campus: "joensuu" | "kuopio";
   readonly typicalWalkMinutes: number;
 }
 
@@ -63,7 +64,7 @@ export interface TravelRequirement {
 
 /**
  * Computes the deterministic minimum transition time in minutes between two
- * consecutive in-person UEF sessions.
+ * consecutive in-person sessions (UEF Joensuu/Kuopio and any Finnish HEI city/campus).
  */
 export function getRequiredTravelTime(
   from: SessionLocation,
@@ -73,37 +74,5 @@ export function getRequiredTravelTime(
     sameCampusBuildingMinMinutes?: number;
   },
 ): TravelRequirement {
-  if (from.isOnline || to.isOnline || from.campus === "online" || to.campus === "online") {
-    return { requiredMinutes: 0, kind: "none" };
-  }
-
-  const fromCampus =
-    from.campus === "hybrid" ? inferCampusFromBuilding(from.building) : from.campus;
-  const toCampus = to.campus === "hybrid" ? inferCampusFromBuilding(to.building) : to.campus;
-
-  if (
-    fromCampus &&
-    toCampus &&
-    (fromCampus === "joensuu" || fromCampus === "kuopio") &&
-    (toCampus === "joensuu" || toCampus === "kuopio") &&
-    fromCampus !== toCampus
-  ) {
-    return {
-      requiredMinutes: options?.crossCampusMinMinutes ?? CROSS_CAMPUS_MIN_TRANSITION_MINUTES,
-      kind: "cross_campus",
-    };
-  }
-
-  const fromBuilding = normalizeBuildingName(from.building);
-  const toBuilding = normalizeBuildingName(to.building);
-
-  if (fromBuilding && toBuilding && fromBuilding.toLowerCase() !== toBuilding.toLowerCase()) {
-    return {
-      requiredMinutes:
-        options?.sameCampusBuildingMinMinutes ?? SAME_CAMPUS_BUILDING_MIN_TRANSITION_MINUTES,
-      kind: "same_campus_building",
-    };
-  }
-
-  return { requiredMinutes: 0, kind: "none" };
+  return getFinnishTravelRequirement(from, to, options);
 }

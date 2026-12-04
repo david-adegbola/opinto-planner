@@ -4,12 +4,26 @@ import {
   ActivityTypeSchema,
   AttendancePolicySchema,
   AvailabilityFlagSchema,
+  CalendarFeedProviderSchema,
+  CalendarFeedStatusSchema,
   CampusSchema,
   ConflictSeveritySchema,
   CourseRoleSchema,
+  HomeCampusSchema,
   SourceTypeSchema,
   UefPeriodIdSchema,
 } from "./enums.js";
+
+export const UserProfileSchema = z.object({
+  id: z.string().min(1),
+  email: z.string().email(),
+  displayName: z.string().min(1),
+  homeInstitutionId: z.string().optional(),
+  homeCampus: HomeCampusSchema.default("joensuu"),
+  majorProgramme: z.string().nullable().optional(),
+  minorProgramme: z.string().nullable().optional(),
+});
+export type UserProfile = z.infer<typeof UserProfileSchema>;
 
 export const PeriodDefinitionSchema = z.object({
   id: UefPeriodIdSchema,
@@ -24,6 +38,7 @@ export const SemesterSchema = z.object({
   name: z.string().min(1),
   academicYear: z.string().min(4),
   term: AcademicTermSchema,
+  institutionId: z.string().nullable().optional(),
   targetEcts: z.number().positive().default(30),
   periods: z.array(PeriodDefinitionSchema).default([]),
   isActive: z.boolean().default(true),
@@ -37,6 +52,7 @@ export const CourseSchema = z.object({
   title: z.string().min(1),
   ects: z.number().nonnegative(),
   role: CourseRoleSchema,
+  institutionId: z.string().nullable().optional(),
   programmeName: z.string().nullable().optional(),
   periodTags: z.array(UefPeriodIdSchema).default([]),
   campus: CampusSchema,
@@ -234,6 +250,21 @@ export const MultiWayCollisionSchema = z.object({
   helsinkiDate: z.string(),
 });
 export type MultiWayCollision = z.infer<typeof MultiWayCollisionSchema>;
+
+export const CalendarFeedSchema = z.object({
+  id: z.string().min(1),
+  semesterId: z.string().min(1),
+  institutionId: z.string().nullable().optional(),
+  provider: CalendarFeedProviderSchema,
+  label: z.string().min(1),
+  maskedUrl: z.string().min(1),
+  pollIntervalMinutes: z.number().int().positive().default(60),
+  status: CalendarFeedStatusSchema.default("active"),
+  lastSyncedAt: z.string().datetime().nullable().optional(),
+  lastError: z.string().nullable().optional(),
+  createdAt: z.string().datetime(),
+});
+export type CalendarFeed = z.infer<typeof CalendarFeedSchema>;
 
 export const DataQualityWarningSchema = z.object({
   code: z.enum([

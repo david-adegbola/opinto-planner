@@ -32,12 +32,16 @@ export class IcsFeedProvider implements UniversityDataProvider {
 
   constructor(providerId: CalendarFeedProvider = "uef_lukkarikone") {
     this.providerId = providerId;
-    this.displayName =
-      providerId === "uef_lukkarikone"
-        ? "UEF Lukkarikone ICS Feed"
-        : providerId === "uef_moodle"
-          ? "UEF Moodle / eLearn ICS Feed"
-          : "Generic ICS Calendar Feed";
+    const labels: Record<CalendarFeedProvider, string> = {
+      uef_lukkarikone: "UEF Lukkarikone ICS Feed",
+      uef_moodle: "UEF Moodle / eLearn ICS Feed",
+      peppi_lukkarikone: "Peppi / Lukkarikone ICS Feed",
+      sisu_calendar: "Sisu Study Calendar ICS Feed",
+      timeedit: "TimeEdit ICS Feed",
+      moodle: "Moodle / LMS ICS Feed",
+      generic_ics: "Generic ICS Calendar Feed",
+    };
+    this.displayName = labels[providerId];
   }
 
   async fetchAndParse(input: ProviderFetchInput): Promise<NormalizedFeedResult> {
