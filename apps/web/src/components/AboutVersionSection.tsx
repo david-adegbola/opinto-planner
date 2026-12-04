@@ -74,7 +74,7 @@ export function AboutVersionSection() {
             <div className="mt-1.5 h-4 w-56 animate-pulse rounded bg-surface-subtle" />
           ) : failed || !latestRelease ? (
             <p className="mt-1 text-xs text-text-secondary">
-              Deterministic Finnish Higher Education course planner and conflict solver.
+              Course planner and timetable clash checker for Finnish universities and UAS.
             </p>
           ) : (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">

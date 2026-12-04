@@ -559,7 +559,7 @@ function SettingsContent() {
                 {icsFilename ? `Selected: ${icsFilename}` : "Choose an .ics calendar file"}
               </span>
               <span className="mt-0.5 text-[11px] text-text-secondary">
-                RFC 5545 .ics · Europe/Helsinki RRULE supported
+                Works with .ics files from Peppi, Sisu, TimeEdit, and Moodle
               </span>
               <input
                 type="file"

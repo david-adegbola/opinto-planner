@@ -192,8 +192,8 @@ export function AccountSecuritySection() {
             Account Security &amp; Privacy (GDPR)
           </h2>
           <p className="mt-1 text-xs text-text-secondary">
-            Manage email verification, password credentials, active sign-in sessions, cookie
-            consent, and EU GDPR Art. 15–20 data portability or erasure.
+            Manage your email, password, signed-in devices, cookies, data export, or account
+            deletion.
           </p>
         </div>
 
@@ -403,7 +403,7 @@ export function AccountSecuritySection() {
       <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-border-default bg-subtle/40 p-5 sm:flex-row sm:items-center">
         <div>
           <div className="text-sm font-bold text-text-primary">
-            GDPR Data Portability &amp; Cookie Consent
+            Your Data &amp; Cookies
           </div>
           <p className="mt-1 text-xs text-text-secondary">
             Export a complete machine-readable JSON archive of your profile, semesters, courses,

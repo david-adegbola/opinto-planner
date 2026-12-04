@@ -261,7 +261,7 @@ function DashboardContent() {
                   <div>
                     <h2 className="text-lg font-bold text-text-primary">Conflict Spotlight</h2>
                     <p className="text-xs text-text-secondary">
-                      Deterministic overlap &amp; Joensuu/Kuopio travel analysis
+                      Overlap and campus travel check
                     </p>
                   </div>
                 </div>
@@ -317,7 +317,7 @@ function DashboardContent() {
                     {conflictTypeLabel(topConflict.type)}
                     {topConflict.hasAlternativeGroup
                       ? " · Conflict-free alternative teaching group available!"
-                      : " · Inspect deterministic compromise options in Conflict Centre."}
+                      : " · Open Conflict Centre to see how to fix them."}
                   </p>
                 </div>
               ) : (

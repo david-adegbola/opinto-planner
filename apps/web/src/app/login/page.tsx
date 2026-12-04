@@ -64,7 +64,7 @@ export default function LoginPage() {
             <p className="mt-4 text-sm leading-relaxed text-white/75">
               Combine major, minor, and RIPA / Opin.fi cross-study timetables from Sisu, Peppi
               Lukkarikone, TimeEdit, and Moodle. Spot overlaps, travel risks, and compare
-              group-swap scenarios deterministically.
+              test different exercise groups before you enrol.
             </p>
           </div>
 
@@ -79,7 +79,7 @@ export default function LoginPage() {
             </div>
             <div className="flex items-start gap-2.5 text-xs text-white/75">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#CBE0D2]" />
-              <span>100% deterministic conflict engine — zero fabricated attendance rules.</span>
+              <span>Every clash is checked against your real timetable, with no guesswork.</span>
             </div>
           </div>
         </div>

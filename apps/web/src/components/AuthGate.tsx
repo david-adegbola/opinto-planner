@@ -20,7 +20,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             Loading your schedule…
           </p>
           <p className="text-xs text-text-secondary">
-            Evaluating courses, campuses, and Europe/Helsinki timetable windows.
+            Checking your courses and class times.
           </p>
         </div>
       </main>

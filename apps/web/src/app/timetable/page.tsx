@@ -628,8 +628,7 @@ function TimetableContent() {
               <div className="mt-4 rounded-[14px] border border-critical/30 bg-critical-bg p-3.5 text-xs text-critical">
                 <div className="font-bold">This session is part of an active conflict.</div>
                 <p className="mt-1">
-                  Inspect deterministic group-swap options and verified policies in the Conflict
-                  Centre.
+                  Open Conflict Centre to see other group times and ways to fix this clash.
                 </p>
               </div>
             )}

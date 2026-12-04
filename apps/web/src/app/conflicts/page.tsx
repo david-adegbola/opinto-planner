@@ -129,7 +129,7 @@ function ConflictsContent() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Deterministic Compromise Engine
+              Clash Solver
             </span>
             {isDemoActive && <DemoDataBadge compact />}
           </div>
@@ -137,8 +137,7 @@ function ConflictsContent() {
             Conflict Centre
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Every recommendation is computed deterministically from verified timetable data and
-            explicit policy provenance.
+            Every suggestion is based on your real timetable and the course rules you saved.
           </p>
         </div>
 
@@ -313,7 +312,7 @@ function ConflictsContent() {
                 <div className="mt-5 rounded-[16px] border border-border-default bg-canvas p-4">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-primary">
                     <ShieldCheck className="h-4 w-4 text-major-accent" />
-                    Evidence &amp; Provenance Basis
+                    Based on your timetable
                   </div>
                   <p className="mt-1 text-xs text-text-secondary">
                     Verified facts from university timetables &amp; policies are strictly separated from
@@ -344,7 +343,7 @@ function ConflictsContent() {
               <section className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-xl font-semibold text-text-primary">
-                    Deterministic Compromise Options
+                    Ways to fix this clash
                   </h2>
                   <span className="text-xs font-medium text-text-secondary">
                     Ranked by remaining conflicts &amp; academic impact

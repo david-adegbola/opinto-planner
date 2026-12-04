@@ -306,7 +306,7 @@ function CoursesContent() {
           onSaved={async () => {
             setEditingCourse(null);
             await refreshAll();
-            pushToast("success", "Course details and policy provenance updated.");
+            pushToast("success", "Course details saved.");
           }}
           onDeleted={async () => {
             setEditingCourse(null);
@@ -326,7 +326,7 @@ function CoursesContent() {
           onCreated={async () => {
             setShowAddModal(false);
             await refreshAll();
-            pushToast("success", "Course added and evaluated for schedule conflicts.");
+            pushToast("success", "Course added and checked for clashes.");
           }}
         />
       )}

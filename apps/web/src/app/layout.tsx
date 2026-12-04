@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Opinto Planner — Finnish Higher Education Course Planner",
   description:
-    "Deterministic academic scheduling, conflict analysis, RIPA cross-study tracking, and scenario planning for all 35 Finnish Universities & UAS.",
+    "Plan your major and minor courses across all 35 Finnish universities and UAS without timetable clashes.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

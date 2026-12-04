@@ -156,8 +156,8 @@ export function FeedCourseReviewModal({
                 <span className="font-bold">
                   Large timetable detected ({courses.length} courses · ~{totalEstimatedEcts} ECTS).
                 </span>{" "}
-                We cleared the selection so your calendar isn&apos;t flooded — search and tick only
-                the courses you are actually taking this semester.
+                Nothing is selected yet so your calendar stays clean. Search and tick only the
+                courses you are taking this semester.
               </div>
             </div>
           )}

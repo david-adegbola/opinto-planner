@@ -258,7 +258,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
       await api.updateScenarioSelections(scenarioId, Array.from(dedup.values()));
       await loadOverviewOnly(activeSemesterId, scenarioId);
-      pushToast("success", "Teaching group updated and conflicts re-evaluated.");
+      pushToast("success", "Group updated and timetable rechecked.");
     },
     [activeSemesterId, loadOverviewOnly, overview, pushToast],
   );

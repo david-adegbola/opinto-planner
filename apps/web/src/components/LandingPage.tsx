@@ -74,9 +74,9 @@ export function LandingPage() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-[54ch] text-pretty text-base leading-[1.58] text-text-secondary sm:text-[1.0625rem]">
-            Combining a major and a minor — or cross-study courses across campuses — breaks
-            standard timetables. Connect your Peppi, Sisu, TimeEdit, or Moodle feed, pick only the
-            courses you&rsquo;re taking, and resolve overlaps deterministically.
+            Taking a minor or cross-study courses often means two classes at the same time. Connect
+            your Peppi, Sisu, TimeEdit, or Moodle calendar, pick only the courses you&rsquo;re
+            taking, and spot clashes before you enrol.
           </p>
 
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -96,7 +96,7 @@ export function LandingPage() {
           </div>
 
           <p className="mt-5 text-xs text-text-secondary">
-            Zero AI guesswork · RIPA cross-study ready · Encrypted feed URLs
+            Real timetable data · Works with cross-study courses · Private calendar links
           </p>
 
           {/* Animated Stageshow Product Demo */}
@@ -117,11 +117,11 @@ export function LandingPage() {
                 <Calendar aria-hidden="true" className="h-5 w-5" />
               </div>
               <h3 className="mt-4 text-[15px] font-bold leading-[1.3] tracking-[-0.01em] text-text-primary">
-                Selective Feed Sync
+                Pick only your courses
               </h3>
               <p className="mt-2 text-pretty text-sm leading-[1.55] text-text-secondary">
-                Connect Lukkarikone, Sisu, TimeEdit, or Moodle links and choose only the courses
-                you&rsquo;re taking before anything hits your schedule.
+                Paste a Lukkarikone, Sisu, TimeEdit, or Moodle link and tick only the courses
+                you&rsquo;re taking before anything is added to your calendar.
               </p>
             </div>
 
@@ -130,11 +130,11 @@ export function LandingPage() {
                 <AlertTriangle aria-hidden="true" className="h-5 w-5" />
               </div>
               <h3 className="mt-4 text-[15px] font-bold leading-[1.3] tracking-[-0.01em] text-text-primary">
-                Major + Minor Conflict Engine
+                Spot clashes early
               </h3>
               <p className="mt-2 text-pretty text-sm leading-[1.55] text-text-secondary">
-                Flags exact session overlaps, compulsory attendance clashes, and tight inter-campus
-                or inter-city travel windows across Finland.
+                See overlapping classes, required attendance conflicts, and tight travel times
+                between buildings or campuses across Finland.
               </p>
             </div>
 
@@ -143,11 +143,11 @@ export function LandingPage() {
                 <GitCompareArrows aria-hidden="true" className="h-5 w-5" />
               </div>
               <h3 className="mt-4 text-[15px] font-bold leading-[1.3] tracking-[-0.01em] text-text-primary">
-                Side-by-Side Scenarios
+                Compare group options
               </h3>
               <p className="mt-2 text-pretty text-sm leading-[1.55] text-text-secondary">
-                Test minor exercise group swaps, balance P1&ndash;P4 teaching periods, and track
-                your semester ECTS load before enrolling.
+                Test different minor exercise groups, balance P1&ndash;P4 teaching periods, and keep
+                an eye on your semester credits before enrolling.
               </p>
             </div>
           </div>
