@@ -35,9 +35,7 @@ interface PlannerContextValue {
   feeds: CalendarFeedDto[];
   notifications: NotificationDto[];
   isDemoActive: boolean;
-  theme: "light" | "dark";
   toasts: ToastMessage[];
-  toggleTheme: () => void;
   pushToast: (tone: ToastMessage["tone"], text: string) => void;
   dismissToast: (id: string) => void;
   refreshAll: (preferredScenarioId?: string) => Promise<void>;
@@ -70,7 +68,6 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   const [overview, setOverview] = useState<SemesterOverviewDto | null>(null);
   const [feeds, setFeeds] = useState<CalendarFeedDto[]>([]);
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const hasInitializedRef = useRef(false);
   const inFlightRefreshRef = useRef<Promise<void> | null>(null);
@@ -88,30 +85,13 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    document.documentElement.removeAttribute("data-theme");
     try {
-      const saved =
-        window.localStorage.getItem("opinto-planner-theme") ??
-        window.localStorage.getItem("uef-planner-theme");
-      if (saved === "dark" || saved === "light") {
-        setTheme(saved);
-        document.documentElement.setAttribute("data-theme", saved);
-      }
+      window.localStorage.removeItem("opinto-planner-theme");
+      window.localStorage.removeItem("uef-planner-theme");
     } catch {
       // ignore storage errors
     }
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      try {
-        window.localStorage.setItem("opinto-planner-theme", next);
-      } catch {
-        // ignore
-      }
-      return next;
-    });
   }, []);
 
   const loadOverviewOnly = useCallback(async (semesterId: string, scenarioId?: string) => {
@@ -338,9 +318,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       feeds,
       notifications,
       isDemoActive,
-      theme,
       toasts,
-      toggleTheme,
       pushToast,
       dismissToast,
       refreshAll,
@@ -364,9 +342,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       feeds,
       notifications,
       isDemoActive,
-      theme,
       toasts,
-      toggleTheme,
       pushToast,
       dismissToast,
       refreshAll,
