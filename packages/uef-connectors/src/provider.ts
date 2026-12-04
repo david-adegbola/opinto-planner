@@ -69,7 +69,7 @@ export class IcsFeedProvider implements UniversityDataProvider {
  * Requires institutional API credentials from UEF IT (peppituki@uef.fi).
  * Never scrapes authenticated Peppi web pages.
  */
-export class UefPeppiApiProvider implements UniversityDataProvider {
+export class PeppiApiProvider implements UniversityDataProvider {
   readonly providerId = "uef_peppi_opendata";
   readonly displayName = "UEF Peppi Open Data REST API (Stub)";
 

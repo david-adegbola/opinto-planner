@@ -17,7 +17,7 @@ import {
   CampusSchema,
   CourseRoleSchema,
   SourceTypeSchema,
-  UefPeriodIdSchema,
+  AcademicPeriodIdSchema,
   getInstitutionById,
 } from "@uef-planner/domain";
 import { createRequireAuth } from "../auth.js";
@@ -54,7 +54,7 @@ const CreateCourseBodySchema = z.object({
   role: CourseRoleSchema.optional().default("major"),
   institutionId: OptionalInstitutionIdSchema,
   programmeName: z.string().max(200).nullable().optional(),
-  periodTags: z.array(UefPeriodIdSchema).optional().default([]),
+  periodTags: z.array(AcademicPeriodIdSchema).optional().default([]),
   campus: CampusSchema.optional().default("joensuu"),
   colourToken: z.string().max(32).nullable().optional(),
   description: z.string().max(2000).nullable().optional(),

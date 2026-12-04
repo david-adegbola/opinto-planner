@@ -244,7 +244,7 @@ export function generateCompromises(input: CompromiseInput): CompromiseGeneratio
         ? "An exam overlaps with another scheduled session. Exams must never be skipped automatically — request an alternative exam date or EXAM room booking from the coordinator."
         : "No conflict-free alternative teaching group is currently listed. Contacting the coordinator can clarify attendance flexibility or substitute assignments.",
       benefits: ["Preserves official academic standing", "Avoids unverified assumptions"],
-      disadvantages: ["Requires manual approval and response time from UEF staff"],
+      disadvantages: ["Requires manual approval and response time from course staff"],
       academicConsequences: isExamConflict
         ? "Prevents failing a mandatory exam assessment."
         : "Clarifies whether partial attendance or substitute work is permitted.",

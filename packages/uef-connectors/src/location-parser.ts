@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import {
-  UEF_BUILDINGS,
+  CAMPUS_BUILDINGS,
   inferCampusFromBuilding,
   normalizeBuildingName,
   type ActivityType,
@@ -8,7 +8,7 @@ import {
   type Campus,
 } from "@uef-planner/domain";
 
-export interface ParsedUefLocation {
+export interface ParsedLocation {
   campus: Campus;
   building: string | null;
   room: string | null;
@@ -28,7 +28,7 @@ const ONLINE_KEYWORDS = [
   "meet.google",
 ];
 
-// Room prefix heuristics for UEF Joensuu & Kuopio campuses
+// Room prefix heuristics for known Finnish campus buildings
 const ROOM_PREFIX_TO_BUILDING: ReadonlyArray<{ pattern: RegExp; building: string }> = [
   { pattern: /\bBOR\d+[A-Z0-9-]*/i, building: "Borealis" },
   { pattern: /\bB\d{3}[A-Z0-9-]*/i, building: "Borealis" },
@@ -51,14 +51,14 @@ const ROOM_PREFIX_TO_BUILDING: ReadonlyArray<{ pattern: RegExp; building: string
 ];
 
 /**
- * Extracts a UEF course code from SUMMARY or DESCRIPTION.
- * Supports standard 6-8 digit Peppi/Lukkarikone codes (e.g., 3513108, 3621310)
+ * Extracts a Peppi/Lukkarikone course code from SUMMARY or DESCRIPTION.
+ * Supports standard 6-8 digit numeric codes (e.g., 3513108, 3621310)
  * as well as alphanumeric codes (e.g., AY3513108, LS00DK45).
  */
-export function extractUefCourseCode(summary: string, description?: string | null): string | null {
+export function extractCourseCode(summary: string, description?: string | null): string | null {
   const combined = `${summary}\n${description ?? ""}`;
 
-  // 1. Standard 7-digit UEF course code (optionally prefixed with AY/AV/etc.)
+  // 1. Standard 7-digit numeric course code (optionally prefixed with AY/AV/etc.)
   const sevenDigit = combined.match(/\b((?:AY|AV)?\d{7})\b/i);
   if (sevenDigit?.[1]) {
     return sevenDigit[1].toUpperCase();
@@ -70,7 +70,7 @@ export function extractUefCourseCode(summary: string, description?: string | nul
     return numericCode[1];
   }
 
-  // 3. Alphanumeric UEF Peppi code (2 letters + 2 digits + 2 letters + 2 digits, e.g. LS00DK45)
+  // 3. Alphanumeric Peppi code (2 letters + 2 digits + 2 letters + 2 digits, e.g. LS00DK45)
   const alphaNum = combined.match(/\b([A-Z]{2}\d{2}[A-Z]{2}\d{2})\b/);
   if (alphaNum?.[1]) {
     return alphaNum[1];
@@ -115,19 +115,19 @@ export function inferActivityType(
 }
 
 /**
- * Parses a Lukkarikone/Moodle LOCATION string into structured UEF campus, building,
- * room, and online flags using the `@uef-planner/domain` building registry.
+ * Parses a calendar LOCATION string into structured campus, building,
+ * room, and online flags using the campus building registry.
  */
-export function parseUefLocation(
+export function parseCampusLocation(
   location?: string | null,
   summary?: string | null,
-): ParsedUefLocation {
+): ParsedLocation {
   const rawLocation = (location ?? "").trim();
   const combinedLower = `${rawLocation} ${summary ?? ""}`.toLowerCase();
 
   const isOnline =
     ONLINE_KEYWORDS.some((kw) => combinedLower.includes(kw)) &&
-    !UEF_BUILDINGS.some((b) => rawLocation.toLowerCase().includes(b.name.toLowerCase()));
+    !CAMPUS_BUILDINGS.some((b) => rawLocation.toLowerCase().includes(b.name.toLowerCase()));
 
   if (isOnline) {
     return {
@@ -141,8 +141,8 @@ export function parseUefLocation(
   let matchedBuilding: string | null = null;
   let matchedRoom: string | null = null;
 
-  // 1. Direct building name match from UEF_BUILDINGS
-  for (const b of UEF_BUILDINGS) {
+  // 1. Direct building name match from CAMPUS_BUILDINGS
+  for (const b of CAMPUS_BUILDINGS) {
     const nameRegex = new RegExp(`\\b${b.name.replace(/\s+/g, "\\s+")}\\b`, "i");
     if (nameRegex.test(rawLocation)) {
       matchedBuilding = b.name;

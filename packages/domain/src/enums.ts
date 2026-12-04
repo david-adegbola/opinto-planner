@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const UEF_TIMEZONE = "Europe/Helsinki" as const;
+export const FINLAND_TIMEZONE = "Europe/Helsinki" as const;
 
 export const SourceTypeSchema = z.enum([
   "uef_verified",
@@ -74,8 +74,8 @@ export type AttendancePolicy = z.infer<typeof AttendancePolicySchema>;
 export const AvailabilityFlagSchema = z.enum(["yes", "no", "unknown"]);
 export type AvailabilityFlag = z.infer<typeof AvailabilityFlagSchema>;
 
-export const UefPeriodIdSchema = z.enum(["P1", "P2", "P3", "P4", "FULL_SEMESTER", "SUMMER"]);
-export type UefPeriodId = z.infer<typeof UefPeriodIdSchema>;
+export const AcademicPeriodIdSchema = z.enum(["P1", "P2", "P3", "P4", "FULL_SEMESTER", "SUMMER"]);
+export type AcademicPeriodId = z.infer<typeof AcademicPeriodIdSchema>;
 
 export const CalendarFeedProviderSchema = z.enum([
   "uef_lukkarikone",

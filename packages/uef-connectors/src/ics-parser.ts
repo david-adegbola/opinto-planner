@@ -1,7 +1,7 @@
 import ICAL from "ical.js";
 import { DateTime } from "luxon";
 import {
-  UEF_TIMEZONE,
+  FINLAND_TIMEZONE,
   type ActivityType,
   type CalendarFeedProvider,
   type Campus,
@@ -9,11 +9,11 @@ import {
 } from "@uef-planner/domain";
 import {
   computeSessionContentHash,
-  extractUefCourseCode,
+  extractCourseCode,
   inferActivityType,
-  parseUefLocation,
-  type ParsedUefLocation,
-} from "./uef-parser.js";
+  parseCampusLocation,
+  type ParsedLocation,
+} from "./location-parser.js";
 
 export interface NormalizedCourseInput {
   code: string;
@@ -68,7 +68,7 @@ export interface ParseIcsOptions {
     location?: string | null,
     summary?: string | null,
     description?: string | null,
-  ) => ParsedUefLocation;
+  ) => ParsedLocation;
   /** Optional adapter-specific course title cleaner */
   cleanTitle?: (summary: string, courseCode: string | null) => string;
 }
@@ -90,7 +90,7 @@ function icalTimeToDateTime(time: ICAL.Time, tzid: string | null): DateTime {
   if (time.isDate) {
     return DateTime.fromObject(
       { year: time.year, month: time.month, day: time.day, hour: 0, minute: 0, second: 0 },
-      { zone: UEF_TIMEZONE },
+      { zone: FINLAND_TIMEZONE },
     );
   }
 
@@ -108,7 +108,7 @@ function icalTimeToDateTime(time: ICAL.Time, tzid: string | null): DateTime {
     );
   }
 
-  const candidateZone = tzid ?? UEF_TIMEZONE;
+  const candidateZone = tzid ?? FINLAND_TIMEZONE;
   const dt = DateTime.fromObject(
     {
       year: time.year,
@@ -135,7 +135,7 @@ function icalTimeToDateTime(time: ICAL.Time, tzid: string | null): DateTime {
       minute: time.minute,
       second: time.second,
     },
-    { zone: UEF_TIMEZONE },
+    { zone: FINLAND_TIMEZONE },
   );
 }
 
@@ -293,8 +293,8 @@ export function parseIcsContent(
       return;
     }
 
-    const extractCodeFn = options?.extractCourseCode ?? extractUefCourseCode;
-    const parseLocationFn = options?.parseLocation ?? parseUefLocation;
+    const extractCodeFn = options?.extractCourseCode ?? extractCourseCode;
+    const parseLocationFn = options?.parseLocation ?? parseCampusLocation;
     const cleanTitleFn = options?.cleanTitle ?? cleanCourseTitle;
 
     const extractedCode = extractCodeFn(summary, description);

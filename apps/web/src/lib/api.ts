@@ -19,7 +19,7 @@ import type {
   SourceType,
   TeachingGroup,
   TeachingSession,
-  UefPeriodId,
+  AcademicPeriodId,
 } from "@uef-planner/domain";
 import type {
   ScenarioComparison,
@@ -175,7 +175,7 @@ export interface CreateCoursePayload {
   role: CourseRole;
   institutionId?: string | null;
   programmeName?: string | null;
-  periodTags: UefPeriodId[];
+  periodTags: AcademicPeriodId[];
   campus: Campus;
   coordinatorName?: string | null;
   coordinatorEmail?: string | null;
@@ -210,7 +210,7 @@ export interface UpdateCoursePayload {
   role?: CourseRole;
   institutionId?: string | null;
   programmeName?: string | null;
-  periodTags?: UefPeriodId[];
+  periodTags?: AcademicPeriodId[];
   campus?: Campus;
   coordinatorName?: string | null;
   coordinatorEmail?: string | null;

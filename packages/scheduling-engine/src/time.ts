@@ -1,8 +1,8 @@
 import { DateTime } from "luxon";
-import { UEF_TIMEZONE } from "@uef-planner/domain";
+import { FINLAND_TIMEZONE } from "@uef-planner/domain";
 
 export function toHelsinkiDateTime(isoUtc: string): DateTime {
-  const dt = DateTime.fromISO(isoUtc, { zone: "utc" }).setZone(UEF_TIMEZONE);
+  const dt = DateTime.fromISO(isoUtc, { zone: "utc" }).setZone(FINLAND_TIMEZONE);
   if (!dt.isValid) {
     throw new Error(`Invalid ISO timestamp: ${isoUtc}`);
   }

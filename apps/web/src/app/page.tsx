@@ -219,7 +219,7 @@ function DashboardContent() {
           <BookOpen className="mx-auto h-8 w-8 text-major-accent" />
           <h2 className="mt-3 font-display text-xl font-semibold">No courses in this semester yet</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-text-secondary">
-            Add your UEF courses manually, upload a Lukkarikone `.ics` file, or explore with the
+            Add your courses manually, upload a calendar `.ics` file, or explore with the
             Joensuu SuFoBe + Data Science demo semester.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">

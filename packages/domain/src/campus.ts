@@ -1,14 +1,14 @@
 import type { Campus } from "./enums.js";
 import { getFinnishTravelRequirement } from "./finland-travel.js";
 
-export interface UefBuildingInfo {
+export interface CampusBuildingInfo {
   readonly code: string;
   readonly name: string;
   readonly campus: "joensuu" | "kuopio";
   readonly typicalWalkMinutes: number;
 }
 
-export const UEF_BUILDINGS: readonly UefBuildingInfo[] = [
+export const CAMPUS_BUILDINGS: readonly CampusBuildingInfo[] = [
   // Joensuu Campus
   { code: "BOR", name: "Borealis", campus: "joensuu", typicalWalkMinutes: 10 },
   { code: "MET", name: "Metria", campus: "joensuu", typicalWalkMinutes: 10 },
@@ -42,7 +42,7 @@ export function normalizeBuildingName(building?: string | null): string | null {
   if (!building) return null;
   const trimmed = building.trim().toLowerCase();
   if (!trimmed) return null;
-  const match = UEF_BUILDINGS.find(
+  const match = CAMPUS_BUILDINGS.find(
     (b) => b.name.toLowerCase() === trimmed || b.code.toLowerCase() === trimmed,
   );
   return match ? match.name : building.trim();
@@ -51,7 +51,7 @@ export function normalizeBuildingName(building?: string | null): string | null {
 export function inferCampusFromBuilding(building?: string | null): "joensuu" | "kuopio" | null {
   if (!building) return null;
   const trimmed = building.trim().toLowerCase();
-  const match = UEF_BUILDINGS.find(
+  const match = CAMPUS_BUILDINGS.find(
     (b) => b.name.toLowerCase() === trimmed || b.code.toLowerCase() === trimmed,
   );
   return match ? match.campus : null;
@@ -64,7 +64,7 @@ export interface TravelRequirement {
 
 /**
  * Computes the deterministic minimum transition time in minutes between two
- * consecutive in-person sessions (UEF Joensuu/Kuopio and any Finnish HEI city/campus).
+ * consecutive in-person sessions across Finnish university campuses.
  */
 export function getRequiredTravelTime(
   from: SessionLocation,

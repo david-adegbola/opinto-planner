@@ -11,7 +11,7 @@ export default function NotFound() {
           This page doesn&apos;t exist
         </h1>
         <p className="mt-2 text-sm text-text-secondary">
-          Return to your UEF Intelligent Course Planner dashboard.
+          Return to your Opinto Planner dashboard.
         </p>
         <div className="mt-6">
           <Link href="/" className="btn-primary">

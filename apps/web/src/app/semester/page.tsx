@@ -67,7 +67,7 @@ function SemesterContent() {
             Semester Planner
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Macro view of UEF teaching periods (P1–P4), ECTS balance, weekly study load, and exam
+            Macro view of teaching periods (P1–P4), ECTS balance, weekly study load, and exam
             clusters.
           </p>
         </div>

@@ -11,12 +11,12 @@ import {
   decryptFeedUrl,
   detectInstitutionFromUrl,
   encryptFeedUrl,
-  extractUefCourseCode,
+  extractCourseCode,
   inferActivityType,
   isPrivateOrReservedIp,
   maskFeedUrl,
   parseIcsContent,
-  parseUefLocation,
+  parseCampusLocation,
   resolveAdapter,
   validateFeedUrl,
 } from "../index.js";
@@ -90,9 +90,9 @@ describe("packages/uef-connectors — Security (SSRF, AES-256-GCM, Masking)", ()
 
 describe("packages/uef-connectors — UEF Metadata Extraction", () => {
   it("extracts UEF course codes, activity types, and Joensuu/Kuopio buildings & rooms", () => {
-    expect(extractUefCourseCode("3513108 Sustainable Forest Bioeconomy Lecture")).toBe("3513108");
-    expect(extractUefCourseCode("Data Science", "Course code: 3621310")).toBe("3621310");
-    expect(extractUefCourseCode("AY3513142 Open University Forestry")).toBe("AY3513142");
+    expect(extractCourseCode("3513108 Sustainable Forest Bioeconomy Lecture")).toBe("3513108");
+    expect(extractCourseCode("Data Science", "Course code: 3621310")).toBe("3621310");
+    expect(extractCourseCode("AY3513142 Open University Forestry")).toBe("AY3513142");
 
     expect(inferActivityType("3513108 Luento")).toBe("lecture");
     expect(inferActivityType("3513245 GIS Labra Group A")).toBe("lab");
@@ -100,25 +100,25 @@ describe("packages/uef-connectors — UEF Metadata Extraction", () => {
     expect(inferActivityType("3513108 Final Exam / Tentti")).toBe("exam");
     expect(inferActivityType("Assignment 1 submission", null, "uef_moodle")).toBe("deadline");
 
-    expect(parseUefLocation("Borealis B100")).toEqual({
+    expect(parseCampusLocation("Borealis B100")).toEqual({
       campus: "joensuu",
       building: "Borealis",
       room: "B100",
       isOnline: false,
     });
-    expect(parseUefLocation("Snellmania SN200")).toEqual({
+    expect(parseCampusLocation("Snellmania SN200")).toEqual({
       campus: "kuopio",
       building: "Snellmania",
       room: "SN200",
       isOnline: false,
     });
-    expect(parseUefLocation("BOR150")).toEqual({
+    expect(parseCampusLocation("BOR150")).toEqual({
       campus: "joensuu",
       building: "Borealis",
       room: "BOR150",
       isOnline: false,
     });
-    expect(parseUefLocation("Zoom / Online")).toEqual({
+    expect(parseCampusLocation("Zoom / Online")).toEqual({
       campus: "online",
       building: null,
       room: "Zoom / Online",

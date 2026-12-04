@@ -17,7 +17,7 @@ import type {
   Scenario,
   TeachingGroup,
   TeachingSession,
-  UefPeriodId,
+  AcademicPeriodId,
 } from "@uef-planner/domain";
 import {
   diffTimetableChange,
@@ -42,7 +42,7 @@ export function resolveWorkerEncryptionKey(rawKey?: string): string {
   }
   return crypto
     .createHash("sha256")
-    .update(candidate || "uef-planner-local-dev-feed-encryption-key")
+    .update(candidate || "opinto-planner-local-dev-feed-encryption-key")
     .digest("hex");
 }
 
@@ -55,7 +55,7 @@ function toDomainCourse(row: typeof courses.$inferSelect): Course {
     role: row.role,
     institutionId: row.institutionId,
     programmeName: row.programmeName,
-    periodTags: (row.periodTags ?? []) as UefPeriodId[],
+    periodTags: (row.periodTags ?? []) as AcademicPeriodId[],
     campus: row.campus,
     colourToken: row.colourToken,
     description: row.description,

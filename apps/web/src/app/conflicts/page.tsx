@@ -171,7 +171,7 @@ function ConflictsContent() {
             Zero conflicts in your active scenario!
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-text-secondary">
-            All selected UEF courses, exercise groups, exams, and campus travel windows fit cleanly
+            All selected courses, exercise groups, exams, and campus travel windows fit cleanly
             without overlaps.
           </p>
         </div>
@@ -315,7 +315,7 @@ function ConflictsContent() {
                     Evidence &amp; Provenance Basis
                   </div>
                   <p className="mt-1 text-xs text-text-secondary">
-                    Verified facts from UEF timetables &amp; policies are strictly separated from
+                    Verified facts from university timetables &amp; policies are strictly separated from
                     unverified assumptions.
                   </p>
                   <div className="mt-3 space-y-2">

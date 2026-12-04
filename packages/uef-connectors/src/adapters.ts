@@ -13,10 +13,10 @@ import {
 } from "./ics-parser.js";
 import { fetchIcsSafely, type FetchIcsOptions } from "./security.js";
 import {
-  extractUefCourseCode,
-  parseUefLocation,
-  type ParsedUefLocation,
-} from "./uef-parser.js";
+  extractCourseCode,
+  parseCampusLocation,
+  type ParsedLocation,
+} from "./location-parser.js";
 
 export interface InstitutionAdapterParseInput {
   url?: string;
@@ -41,7 +41,7 @@ export interface InstitutionDataAdapter {
     location?: string | null,
     summary?: string | null,
     description?: string | null,
-  ): ParsedUefLocation;
+  ): ParsedLocation;
   cleanCourseTitle(summary: string, courseCode: string | null): string;
   parseIcs(
     icsContent: string,
@@ -195,7 +195,7 @@ function parseFinnishLocation(
   location?: string | null,
   summary?: string | null,
   institutionId?: string,
-): ParsedUefLocation {
+): ParsedLocation {
   const rawLocation = (location ?? "").trim();
   if (!rawLocation) {
     if (isOnlineText("", summary)) {
@@ -215,7 +215,7 @@ function parseFinnishLocation(
 
   // If UEF or a UEF building matches cleanly, reuse UEF parser
   if (institutionId === "uef") {
-    return parseUefLocation(rawLocation, summary);
+    return parseCampusLocation(rawLocation, summary);
   }
 
   // Check known Finnish HEI building / campus patterns
@@ -233,9 +233,9 @@ function parseFinnishLocation(
   }
 
   // Check if a UEF building is referenced even without institutionId === "uef"
-  const uefFallback = parseUefLocation(rawLocation, summary);
-  if (uefFallback.building) {
-    return uefFallback;
+  const campusFallback = parseCampusLocation(rawLocation, summary);
+  if (campusFallback.building) {
+    return campusFallback;
   }
 
   // Check explicit Finnish city mention
@@ -288,7 +288,7 @@ abstract class BaseIcsAdapter implements InstitutionDataAdapter {
     location?: string | null,
     summary?: string | null,
     _description?: string | null,
-  ): ParsedUefLocation {
+  ): ParsedLocation {
     return parseFinnishLocation(location, summary, this.institutionId);
   }
 
@@ -353,8 +353,8 @@ export class PeppiLukkarikoneAdapter extends BaseIcsAdapter {
     const peppiImplWithSuffix = combined.match(/\b([A-Z]{2,5}\d{1,2}[A-Z]{1,3}\d{2,4}-\d{3,4})\b/);
     if (peppiImplWithSuffix?.[1]) return peppiImplWithSuffix[1];
 
-    const uefCode = extractUefCourseCode(summary, description);
-    if (uefCode) return uefCode;
+    const courseCode = extractCourseCode(summary, description);
+    if (courseCode) return courseCode;
 
     // Haaga-Helia / UTU / Oulu / Metropolia codes without suffix (e.g. ICT4TN021, DTEK0068, 521141P)
     const alphaCode = combined.match(
@@ -399,7 +399,7 @@ export class SisuCalendarAdapter extends BaseIcsAdapter {
     const jyuCode = combined.match(/\b([A-Z]{3,5}\d{3,4}[A-Z]?|[A-Z]{2,4}-\d-\d{3})\b/);
     if (jyuCode?.[1]) return jyuCode[1];
 
-    return extractUefCourseCode(summary, description);
+    return extractCourseCode(summary, description);
   }
 }
 
@@ -428,7 +428,7 @@ export class TimeEditAdapter extends BaseIcsAdapter {
     const labCode = combined.match(/\b([A-Z]{2,4}\d{2}[A-Z]{2}\d{2}(?:-\d{3,4})?|[A-Z]{2,4}\d{4,6})\b/);
     if (labCode?.[1]) return labCode[1];
 
-    return extractUefCourseCode(summary, description);
+    return extractCourseCode(summary, description);
   }
 
   override cleanCourseTitle(summary: string, courseCode: string | null): string {
@@ -458,7 +458,7 @@ export class TimeEditAdapter extends BaseIcsAdapter {
     location?: string | null,
     summary?: string | null,
     _description?: string | null,
-  ): ParsedUefLocation {
+  ): ParsedLocation {
     const rawLocation = (location ?? "").trim();
     if (!rawLocation) {
       return parseFinnishLocation(rawLocation, summary, this.institutionId);

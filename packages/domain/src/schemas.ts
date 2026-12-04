@@ -11,7 +11,7 @@ import {
   CourseRoleSchema,
   HomeCampusSchema,
   SourceTypeSchema,
-  UefPeriodIdSchema,
+  AcademicPeriodIdSchema,
 } from "./enums.js";
 
 export const UserProfileSchema = z.object({
@@ -26,7 +26,7 @@ export const UserProfileSchema = z.object({
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
 export const PeriodDefinitionSchema = z.object({
-  id: UefPeriodIdSchema,
+  id: AcademicPeriodIdSchema,
   label: z.string().min(1),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD"),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD"),
@@ -54,7 +54,7 @@ export const CourseSchema = z.object({
   role: CourseRoleSchema,
   institutionId: z.string().nullable().optional(),
   programmeName: z.string().nullable().optional(),
-  periodTags: z.array(UefPeriodIdSchema).default([]),
+  periodTags: z.array(AcademicPeriodIdSchema).default([]),
   campus: CampusSchema,
   colourToken: z.string().nullable().optional(),
   description: z.string().nullable().optional(),

@@ -11,7 +11,7 @@ import {
   type Campus,
   type Course,
   type CourseRole,
-  type UefPeriodId,
+  type AcademicPeriodId,
 } from "@uef-planner/domain";
 import {
   AlertTriangle,
@@ -636,7 +636,7 @@ function CourseEditorDrawer({
                 type="email"
                 value={coordinatorEmail}
                 onChange={(e) => setCoordinatorEmail(e.target.value)}
-                placeholder="coordinator@uef.fi"
+                placeholder="coordinator@university.fi"
                 className="input-field"
               />
             </div>
@@ -692,7 +692,7 @@ function AddCourseModal({
   const [role, setRole] = useState<CourseRole>("minor");
   const [institutionId, setInstitutionId] = useState<string>("");
   const [campus, setCampus] = useState<Campus>(defaultCampus);
-  const [period, setPeriod] = useState<UefPeriodId>("P1");
+  const [period, setPeriod] = useState<AcademicPeriodId>("P1");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -807,7 +807,7 @@ function AddCourseModal({
               <label className="mb-1 block text-xs font-semibold">Period</label>
               <select
                 value={period}
-                onChange={(e) => setPeriod(e.target.value as UefPeriodId)}
+                onChange={(e) => setPeriod(e.target.value as AcademicPeriodId)}
                 className="input-field"
               >
                 <option value="P1">P1</option>

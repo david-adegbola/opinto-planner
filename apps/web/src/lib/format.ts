@@ -96,9 +96,9 @@ export function formatRelativeTime(iso: string | null | undefined): string {
 export function sourceLabel(source: SourceType): string {
   switch (source) {
     case "uef_verified":
-      return "UEF Verified";
+      return "Institution Verified";
     case "ics_import":
-      return "UEF Feed (.ics)";
+      return "Calendar Feed (.ics)";
     case "manual":
       return "Manual Entry";
     case "demo_data":

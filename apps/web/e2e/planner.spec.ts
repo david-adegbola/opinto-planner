@@ -8,7 +8,7 @@ async function launchDemoAndWaitForDashboard(page: Page) {
   await expect(page.getByRole("heading", { name: /Conflict Spotlight/i })).toBeVisible();
 }
 
-test.describe("UEF Intelligent Course Planner E2E", () => {
+test.describe("Opinto Planner E2E", () => {
   test("1. AuthGate renders cleanly without button wrapping and launches Joensuu Demo", async ({
     page,
   }) => {

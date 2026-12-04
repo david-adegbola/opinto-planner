@@ -14,7 +14,7 @@ import type {
   Semester,
   TeachingGroup,
   TeachingSession,
-  UefPeriodId,
+  AcademicPeriodId,
 } from "@uef-planner/domain";
 import { decryptFeedUrl, maskFeedUrl } from "@uef-planner/uef-connectors";
 
@@ -41,7 +41,7 @@ export function mapCourseRow(row: typeof courses.$inferSelect): Course {
     role: row.role,
     institutionId: row.institutionId,
     programmeName: row.programmeName,
-    periodTags: (row.periodTags ?? []) as UefPeriodId[],
+    periodTags: (row.periodTags ?? []) as AcademicPeriodId[],
     campus: row.campus,
     colourToken: row.colourToken,
     description: row.description,

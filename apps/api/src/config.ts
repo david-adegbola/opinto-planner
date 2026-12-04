@@ -23,7 +23,7 @@ export function resolveFeedEncryptionKey(rawKey?: string): string {
   // Deterministic dev/test fallback derived via SHA-256 so local dev never crashes on placeholder .env
   return crypto
     .createHash("sha256")
-    .update(candidate || "uef-planner-local-dev-feed-encryption-key")
+    .update(candidate || "opinto-planner-local-dev-feed-encryption-key")
     .digest("hex");
 }
 

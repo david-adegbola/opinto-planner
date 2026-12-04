@@ -3,7 +3,7 @@ import type {
   CourseRole,
   PeriodDefinition,
   TeachingSession,
-  UefPeriodId,
+  AcademicPeriodId,
 } from "@uef-planner/domain";
 import { durationMinutes, getHelsinkiWeekday, toHelsinkiDate, toHelsinkiIsoWeek } from "./time.js";
 
@@ -17,7 +17,7 @@ export interface WeeklyWorkload {
 }
 
 export interface PeriodWorkload {
-  periodId: UefPeriodId;
+  periodId: AcademicPeriodId;
   label: string;
   ects: number;
   courseCount: number;
@@ -65,13 +65,13 @@ export function analyzeWorkload(params: {
   }
 
   // Period ECTS allocation (if a course spans multiple periods, split its ECTS evenly across those periods)
-  const periodMap = new Map<UefPeriodId, PeriodWorkload>();
+  const periodMap = new Map<AcademicPeriodId, PeriodWorkload>();
   for (const p of periods) {
     periodMap.set(p.id, { periodId: p.id, label: p.label, ects: 0, courseCount: 0 });
   }
 
   for (const c of selectedCourses) {
-    const tags = c.periodTags.length > 0 ? c.periodTags : (["FULL_SEMESTER"] as UefPeriodId[]);
+    const tags = c.periodTags.length > 0 ? c.periodTags : (["FULL_SEMESTER"] as AcademicPeriodId[]);
     const share = c.ects / tags.length;
     for (const tag of tags) {
       const entry = periodMap.get(tag) ?? {

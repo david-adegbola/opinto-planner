@@ -79,7 +79,9 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem("uef-planner-theme");
+      const saved =
+        window.localStorage.getItem("opinto-planner-theme") ??
+        window.localStorage.getItem("uef-planner-theme");
       if (saved === "dark" || saved === "light") {
         setTheme(saved);
         document.documentElement.setAttribute("data-theme", saved);
@@ -94,7 +96,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       const next = prev === "light" ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", next);
       try {
-        window.localStorage.setItem("uef-planner-theme", next);
+        window.localStorage.setItem("opinto-planner-theme", next);
       } catch {
         // ignore
       }

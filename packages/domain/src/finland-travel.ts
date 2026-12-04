@@ -1,10 +1,10 @@
-import type { SessionLocation, TravelRequirement } from "./uef.js";
+import type { SessionLocation, TravelRequirement } from "./campus.js";
 import {
   CROSS_CAMPUS_MIN_TRANSITION_MINUTES,
   SAME_CAMPUS_BUILDING_MIN_TRANSITION_MINUTES,
   inferCampusFromBuilding,
   normalizeBuildingName,
-} from "./uef.js";
+} from "./campus.js";
 
 /**
  * Normalizes Finnish diacritics and punctuation to a canonical lowercase slug
