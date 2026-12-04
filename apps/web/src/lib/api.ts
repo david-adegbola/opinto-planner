@@ -249,7 +249,13 @@ export const api = {
     scenarioId?: string,
   ): Promise<SemesterOverviewDto> {
     const query = scenarioId ? `?scenarioId=${encodeURIComponent(scenarioId)}` : "";
-    return request<SemesterOverviewDto>(`/api/semesters/${semesterId}/overview${query}`);
+    const res = await request<SemesterOverviewDto & { groups?: TeachingGroup[] }>(
+      `/api/semesters/${semesterId}/overview${query}`,
+    );
+    return {
+      ...res,
+      teachingGroups: res.teachingGroups ?? res.groups ?? [],
+    };
   },
 
   // Courses

@@ -202,6 +202,7 @@ export async function registerSemesterRoutes(app: FastifyInstance, deps: Semeste
         semester: mappedSemester,
         courses: mappedCourses,
         groups: mappedGroups,
+        teachingGroups: mappedGroups,
         sessions: mappedSessions,
         scenarios: mappedScenarios,
         activeScenarioId: activeScenario?.id ?? null,

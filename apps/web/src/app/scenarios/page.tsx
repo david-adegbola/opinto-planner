@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { compareScenarios, evaluateScenario, type ScenarioComparison } from "@uef-planner/scheduling-engine";
 import {
   ArrowRight,
@@ -24,6 +25,7 @@ export default function ScenariosPage() {
 }
 
 function ScenariosContent() {
+  const router = useRouter();
   const { activeSemester, overview, isDemoActive, activateScenario, switchScenario, refreshAll, pushToast } =
     usePlanner();
 
@@ -399,7 +401,10 @@ function ScenariosContent() {
                 )}
                 <button
                   type="button"
-                  onClick={() => void switchScenario(scenario.id)}
+                  onClick={async () => {
+                    await switchScenario(scenario.id);
+                    router.push("/timetable");
+                  }}
                   className="btn-secondary w-full text-xs"
                 >
                   Inspect in Timetable &amp; Conflicts

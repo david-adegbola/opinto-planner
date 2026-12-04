@@ -373,20 +373,29 @@ export async function registerScenarioRoutes(app: FastifyInstance, deps: Scenari
         );
 
       const scenarioById = new Map(scenarioRows.map((s) => [s.id, s]));
-      const baseRow = scenarioById.get(scenarioIds[0]!);
-      const candRow = scenarioById.get(scenarioIds[1]!);
+      const orderedRows = scenarioIds
+        .map((id) => scenarioById.get(id))
+        .filter((s): s is typeof scenarios.$inferSelect => Boolean(s));
 
-      if (!baseRow || !candRow) {
+      if (orderedRows.length < 2) {
         return reply.code(404).send({
           error: "NotFound",
           message: "One or more requested scenarios were not found.",
         });
       }
 
+      const baseRow = orderedRows.find((s) => s.isBaseline) ?? orderedRows[0]!;
+      const candidateRows = orderedRows.filter((s) => s.id !== baseRow.id);
+
       const selectionRows = await db
         .select()
         .from(scenarioSelections)
-        .where(inArray(scenarioSelections.scenarioId, [baseRow.id, candRow.id]));
+        .where(
+          inArray(
+            scenarioSelections.scenarioId,
+            orderedRows.map((s) => s.id),
+          ),
+        );
 
       const courseRows = await db
         .select()
@@ -418,31 +427,33 @@ export async function registerScenarioRoutes(app: FastifyInstance, deps: Scenari
         baseRow,
         selectionRows.filter((s) => s.scenarioId === baseRow.id),
       );
-      const candScenario = mapScenarioRow(
-        candRow,
-        selectionRows.filter((s) => s.scenarioId === candRow.id),
-      );
 
-      const comparison = compareScenarios(
-        {
-          scenario: baseScenario,
-          courses: mappedCourses,
-          teachingGroups: mappedGroups,
-          sessions: mappedSessions,
-          periods: mappedSemester.periods,
-          targetEcts: mappedSemester.targetEcts,
-        },
-        {
-          scenario: candScenario,
-          courses: mappedCourses,
-          teachingGroups: mappedGroups,
-          sessions: mappedSessions,
-          periods: mappedSemester.periods,
-          targetEcts: mappedSemester.targetEcts,
-        },
-      );
+      const comparisons = candidateRows.map((candRow) => {
+        const candScenario = mapScenarioRow(
+          candRow,
+          selectionRows.filter((s) => s.scenarioId === candRow.id),
+        );
+        return compareScenarios(
+          {
+            scenario: baseScenario,
+            courses: mappedCourses,
+            teachingGroups: mappedGroups,
+            sessions: mappedSessions,
+            periods: mappedSemester.periods,
+            targetEcts: mappedSemester.targetEcts,
+          },
+          {
+            scenario: candScenario,
+            courses: mappedCourses,
+            teachingGroups: mappedGroups,
+            sessions: mappedSessions,
+            periods: mappedSemester.periods,
+            targetEcts: mappedSemester.targetEcts,
+          },
+        );
+      });
 
-      return { comparison };
+      return { comparison: comparisons[0], comparisons };
     },
   );
 }

@@ -246,6 +246,8 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     const overview = overviewRes.json();
 
     expect(overview.courses.length).toBeGreaterThanOrEqual(6);
+    expect(Array.isArray(overview.teachingGroups)).toBe(true);
+    expect(overview.teachingGroups.length).toBeGreaterThanOrEqual(10);
     expect(overview.scenarios.length).toBeGreaterThanOrEqual(2);
     expect(overview.evaluation).toBeDefined();
     expect(overview.evaluation.kpis.totalEcts).toBe(30);
@@ -261,6 +263,8 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     });
     expect(compareRes.statusCode).toBe(200);
     expect(compareRes.json().comparison).toBeDefined();
+    expect(Array.isArray(compareRes.json().comparisons)).toBe(true);
+    expect(compareRes.json().comparisons.length).toBe(1);
     expect(compareRes.json().comparison.switchedGroups.length).toBeGreaterThanOrEqual(1);
   });
 });
