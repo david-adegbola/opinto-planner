@@ -36,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
+      repo_lower: ${{ steps.meta.outputs.repo_lower }}
       workspace_ready: ${{ steps.workspace.outputs.ready }}
     steps:
       - name: Checkout repository
@@ -44,6 +45,8 @@ jobs:
       - name: Compute immutable SHA tag
         id: meta
         run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "repo_lower=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
           if [ -n "${{ inputs.image_tag }}" ]; then
             echo "image_tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
           else
@@ -58,7 +61,7 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Workspace not yet scaffolded (Phase 0/1); skipping image publish until Phase 2."
+            echo "Workspace not yet scaffolded; skipping image publish."
           fi
 
       - name: Set up Docker Buildx
@@ -76,7 +79,7 @@ jobs:
       - name: Build and push api, worker, and web images
         if: steps.workspace.outputs.ready == 'true' && inputs.image_tag == ''
         run: |
-          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          REPO_LOWER="${{ steps.meta.outputs.repo_lower }}"
           TAG="${{ steps.meta.outputs.image_tag }}"
           for TARGET in api worker web; do
             IMAGE="${REGISTRY}/${REPO_LOWER}-${TARGET}:${TAG}"
@@ -88,7 +91,7 @@ jobs:
           done
 
   deploy-staging:
-    name: Deploy to Staging
+    name: Deploy to Staging (Azure Container Apps)
     needs: build-and-publish
     if: >-
       needs.build-and-publish.outputs.workspace_ready == 'true' &&
@@ -98,18 +101,55 @@ jobs:
       name: staging
       url: ${{ vars.STAGING_APP_URL }}
     steps:
-      - name: Run database migrations & deploy staging
+      - name: Check Azure credentials configured
+        id: az_check
         run: |
-          echo "Deploying tag ${{ needs.build-and-publish.outputs.image_tag }} to staging."
-          echo "Configure STAGING_DEPLOY_WEBHOOK or SSH runner in GitHub Environment 'staging' before first hosted release."
+          if [ -n "${{ secrets.AZURE_CREDENTIALS }}" ] && [ -n "${{ vars.AZURE_RESOURCE_GROUP }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Azure Container Apps rollout: set AZURE_CREDENTIALS secret and AZURE_RESOURCE_GROUP variable in the 'staging' environment (see docs/DEPLOYMENT.md)."
+          fi
+
+      - name: Log in to GHCR for migration image
+        if: steps.az_check.outputs.configured == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run additive Drizzle SQL migrations against Staging PostgreSQL (Neon)
+        if: steps.az_check.outputs.configured == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          API_IMAGE="${REGISTRY}/${{ needs.build-and-publish.outputs.repo_lower }}-api:${{ needs.build-and-publish.outputs.image_tag }}"
+          docker run --rm -e DATABASE_URL="$DATABASE_URL" "$API_IMAGE" pnpm --filter @uef-planner/db migrate
+
+      - name: Azure Login
+        if: steps.az_check.outputs.configured == 'true'
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Roll out api, worker, and web to Azure Container Apps (Staging)
+        if: steps.az_check.outputs.configured == 'true'
+        run: |
+          RG="${{ vars.AZURE_RESOURCE_GROUP }}"
+          REPO_LOWER="${{ needs.build-and-publish.outputs.repo_lower }}"
+          TAG="${{ needs.build-and-publish.outputs.image_tag }}"
+          az containerapp update --name "${{ vars.AZURE_API_APP_NAME || 'opinto-api-staging' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-api:${TAG}"
+          az containerapp update --name "${{ vars.AZURE_WORKER_APP_NAME || 'opinto-worker-staging' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-worker:${TAG}"
+          az containerapp update --name "${{ vars.AZURE_WEB_APP_NAME || 'opinto-web-staging' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-web:${TAG}"
 
       - name: Verify staging health check
         if: vars.STAGING_API_HEALTH_URL != ''
         run: |
-          curl --fail --silent --show-error --retry 5 --retry-delay 5 "${{ vars.STAGING_API_HEALTH_URL }}"
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 "${{ vars.STAGING_API_HEALTH_URL }}"
 
   deploy-production:
-    name: Deploy to Production (Requires Approval)
+    name: Deploy to Production (Azure Container Apps · Approval Required)
     needs: [build-and-publish, deploy-staging]
     if: >-
       needs.build-and-publish.outputs.workspace_ready == 'true' &&
@@ -120,12 +160,46 @@ jobs:
       name: production
       url: ${{ vars.PRODUCTION_APP_URL }}
     steps:
-      - name: Run safe database migrations & deploy production
+      - name: Check Azure credentials configured
+        id: az_check
         run: |
-          echo "Deploying approved tag ${{ needs.build-and-publish.outputs.image_tag }} to production."
-          echo "Configure GitHub Environment 'production' with required reviewers before enabling live deployments."
+          if [ -n "${{ secrets.AZURE_CREDENTIALS }}" ] && [ -n "${{ vars.AZURE_RESOURCE_GROUP }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Missing AZURE_CREDENTIALS secret or AZURE_RESOURCE_GROUP variable in the 'production' environment (see docs/DEPLOYMENT.md)."
+            exit 1
+          fi
+
+      - name: Log in to GHCR for migration image
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run additive Drizzle SQL migrations against Production PostgreSQL (Neon)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          API_IMAGE="${REGISTRY}/${{ needs.build-and-publish.outputs.repo_lower }}-api:${{ needs.build-and-publish.outputs.image_tag }}"
+          docker run --rm -e DATABASE_URL="$DATABASE_URL" "$API_IMAGE" pnpm --filter @uef-planner/db migrate
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Roll out api, worker, and web to Azure Container Apps (Production)
+        run: |
+          RG="${{ vars.AZURE_RESOURCE_GROUP }}"
+          REPO_LOWER="${{ needs.build-and-publish.outputs.repo_lower }}"
+          TAG="${{ needs.build-and-publish.outputs.image_tag }}"
+          az containerapp update --name "${{ vars.AZURE_API_APP_NAME || 'opinto-api-prod' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-api:${TAG}"
+          az containerapp update --name "${{ vars.AZURE_WORKER_APP_NAME || 'opinto-worker-prod' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-worker:${TAG}"
+          az containerapp update --name "${{ vars.AZURE_WEB_APP_NAME || 'opinto-web-prod' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-web:${TAG}"
 
       - name: Verify production health check
         if: vars.PRODUCTION_API_HEALTH_URL != ''
         run: |
-          curl --fail --silent --show-error --retry 5 --retry-delay 5 "${{ vars.PRODUCTION_API_HEALTH_URL }}"
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 "${{ vars.PRODUCTION_API_HEALTH_URL }}"
