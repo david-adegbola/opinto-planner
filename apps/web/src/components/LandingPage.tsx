@@ -47,12 +47,6 @@ export function LandingPage() {
           </Link>
 
           <nav aria-label="Landing navigation" className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/changelog"
-              className="hidden rounded-[10px] px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-subtle hover:text-text-primary sm:inline-flex"
-            >
-              Changelog
-            </Link>
             <Link href="/login" className="btn-secondary px-3.5 py-2 text-xs">
               Sign In
             </Link>
