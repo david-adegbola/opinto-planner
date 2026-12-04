@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import { and, eq, gt } from "drizzle-orm";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { authSessions, users, type Database } from "@uef-planner/db";
+import { auditLogs, authSessions, users, type Database } from "@uef-planner/db";
 import type { HomeCampus } from "@uef-planner/domain";
 
 export const SESSION_COOKIE_NAME = "uef_session";
@@ -12,6 +12,10 @@ export interface AuthenticatedUser {
   id: string;
   email: string;
   displayName: string;
+  role: "student" | "admin";
+  accountStatus: "active" | "suspended";
+  emailVerifiedAt: string | null;
+  lastLoginAt: string | null;
   homeInstitutionId: string;
   homeCampus: HomeCampus;
   majorProgramme: string | null;
@@ -52,6 +56,10 @@ export function toAuthenticatedUser(row: typeof users.$inferSelect): Authenticat
     id: row.id,
     email: row.email,
     displayName: row.displayName,
+    role: row.role,
+    accountStatus: row.accountStatus,
+    emailVerifiedAt: row.emailVerifiedAt ? row.emailVerifiedAt.toISOString() : null,
+    lastLoginAt: row.lastLoginAt ? row.lastLoginAt.toISOString() : null,
     homeInstitutionId: row.homeInstitutionId,
     homeCampus: row.homeCampus,
     majorProgramme: row.majorProgramme,
@@ -60,11 +68,25 @@ export function toAuthenticatedUser(row: typeof users.$inferSelect): Authenticat
   };
 }
 
+export interface SessionClientMeta {
+  userAgent?: string | null;
+  ipAddress?: string | null;
+}
+
+export function extractRequestMeta(request: FastifyRequest): SessionClientMeta {
+  const rawUa = request.headers["user-agent"];
+  return {
+    userAgent: typeof rawUa === "string" ? rawUa.slice(0, 512) : null,
+    ipAddress: request.ip ?? null,
+  };
+}
+
 export async function createSessionForUser(
   db: Database,
   userId: string,
   reply: FastifyReply,
   cookieSecure: boolean,
+  meta?: SessionClientMeta,
 ): Promise<{ sessionId: string; rawToken: string }> {
   const rawToken = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashSessionToken(rawToken);
@@ -75,6 +97,8 @@ export async function createSessionForUser(
     .values({
       userId,
       tokenHash,
+      userAgent: meta?.userAgent ?? null,
+      ipAddress: meta?.ipAddress ?? null,
       expiresAt,
     })
     .returning();
@@ -142,9 +166,51 @@ export function createRequireAuth(db: Database) {
     if (!resolved) {
       return reply.code(401).send({ error: "Unauthorized", message: "Authentication required." });
     }
+    if (resolved.user.accountStatus === "suspended") {
+      return reply.code(403).send({
+        error: "AccountSuspended",
+        message: "Your account has been suspended. Please contact an administrator.",
+      });
+    }
     request.authUser = resolved.user;
     request.authSessionId = resolved.sessionId;
   };
+}
+
+export function createRequireAdmin(db: Database) {
+  const requireAuth = createRequireAuth(db);
+  return async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+    await requireAuth(request, reply);
+    if (reply.sent) {
+      return;
+    }
+    if (request.authUser?.role !== "admin") {
+      return reply.code(403).send({
+        error: "Forbidden",
+        message: "Administrator privileges required.",
+      });
+    }
+  };
+}
+
+export interface AuditLogEntry {
+  actorUserId?: string | null;
+  action: string;
+  targetType?: string | null;
+  targetId?: string | null;
+  metadata?: Record<string, unknown>;
+  ipAddress?: string | null;
+}
+
+export async function writeAuditLog(db: Database, entry: AuditLogEntry): Promise<void> {
+  await db.insert(auditLogs).values({
+    actorUserId: entry.actorUserId ?? null,
+    action: entry.action,
+    targetType: entry.targetType ?? null,
+    targetId: entry.targetId ?? null,
+    metadataJson: entry.metadata ?? {},
+    ipAddress: entry.ipAddress ?? null,
+  });
 }
 
 /**

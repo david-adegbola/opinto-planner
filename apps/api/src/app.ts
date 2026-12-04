@@ -5,7 +5,9 @@ import { ZodError } from "zod";
 import { createDb, createDbPool, type Database } from "@uef-planner/db";
 import type { DnsLookupFn } from "@uef-planner/uef-connectors";
 import { loadApiConfig, type ApiConfig } from "./config.js";
+import type { EmailSender } from "./email.js";
 import { createFeedSyncProducer, type EnqueueFeedSyncFn } from "./queue.js";
+import { registerAdminRoutes } from "./routes/admin.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerCourseRoutes } from "./routes/courses.js";
 import { registerFeedRoutes } from "./routes/feeds.js";
@@ -19,6 +21,7 @@ export interface BuildAppOptions {
   config?: Partial<ApiConfig>;
   enqueueFeedSync?: EnqueueFeedSyncFn;
   dnsLookup?: DnsLookupFn;
+  emailSender?: EmailSender;
   logger?: boolean;
 }
 
@@ -81,7 +84,8 @@ export async function buildApp(options?: BuildAppOptions): Promise<FastifyInstan
   });
 
   await registerInstitutionRoutes(app);
-  await registerAuthRoutes(app, { db, config });
+  await registerAuthRoutes(app, { db, config, emailSender: options?.emailSender });
+  await registerAdminRoutes(app, { db });
   await registerSemesterRoutes(app, { db, config });
   await registerCourseRoutes(app, { db });
   await registerScenarioRoutes(app, { db });

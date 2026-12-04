@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
@@ -6,6 +7,7 @@ import { createDb, createDbPool } from "./client.js";
 import {
   courses,
   notifications,
+  platformAnnouncements,
   scenarios,
   scenarioSelections,
   semesters,
@@ -17,7 +19,36 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 
 export const DEMO_USER_EMAIL = "demo.student@uef.example";
+export const ADMIN_SEED_EMAIL = "admin@opinto.fi";
+const DEFAULT_ADMIN_SEED_PASSWORD = "OpintoAdmin2026!";
+const DEFAULT_ADMIN_PASSWORD_HASH =
+  "$argon2id$v=19$m=19456,t=2,p=1$ktzjrQm393eaAYxZgggVcQ$In3x2yWnKS1OQ/5kcJatjX/7yAc5OHLm4CXtrfm5ofY";
 const DEMO_SOURCE_REF = "demo:uef-sufobe-ds-autumn-2026";
+const WELCOME_ANNOUNCEMENT_TITLE = "Welcome to Opinto — Finnish Academic Schedule Planner";
+
+async function hashSeedPassword(plain: string): Promise<string> {
+  try {
+    const req = createRequire(
+      path.resolve(path.dirname(__filename), "../../../apps/api/package.json"),
+    );
+    const argon2 = req("@node-rs/argon2") as {
+      hash: (password: string, options?: Record<string, unknown>) => Promise<string>;
+    };
+    return await argon2.hash(plain, {
+      algorithm: 2,
+      memoryCost: 19456,
+      timeCost: 2,
+      parallelism: 1,
+    });
+  } catch {
+    if (plain === DEFAULT_ADMIN_SEED_PASSWORD) {
+      return DEFAULT_ADMIN_PASSWORD_HASH;
+    }
+    throw new Error(
+      "Unable to load @node-rs/argon2 to hash custom ADMIN_SEED_PASSWORD during seed.",
+    );
+  }
+}
 
 function helsinkiIso(dateStr: string, timeStr: string, offset: "+03:00" | "+02:00"): Date {
   return new Date(`${dateStr}T${timeStr}:00${offset}`);
@@ -60,6 +91,9 @@ export async function seedDemoData(connectionString?: string): Promise<void> {
         // Placeholder non-loginable hash for demo account; Phase 3 auth replaces/uses Argon2id
         passwordHash: "$argon2id$demo-account-not-for-production-login",
         displayName: "Aino Korhonen (Demo)",
+        role: "student",
+        accountStatus: "active",
+        emailVerifiedAt: new Date(),
         homeCampus: "joensuu",
         majorProgramme: "Bachelor's Degree Programme in Sustainable Forest Bioeconomy (SuFoBe)",
         minorProgramme: "Data Science, Basic Studies (25 ECTS)",
@@ -662,8 +696,68 @@ export async function seedDemoData(connectionString?: string): Promise<void> {
       isRead: false,
     });
 
+    // Idempotently seed default local dev admin user
+    const adminPassword = process.env["ADMIN_SEED_PASSWORD"] ?? DEFAULT_ADMIN_SEED_PASSWORD;
+    const existingAdminRows = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, ADMIN_SEED_EMAIL))
+      .limit(1);
+
+    let adminUser = existingAdminRows[0];
+    if (!adminUser) {
+      const adminPasswordHash = await hashSeedPassword(adminPassword);
+      const [insertedAdmin] = await db
+        .insert(users)
+        .values({
+          email: ADMIN_SEED_EMAIL,
+          passwordHash: adminPasswordHash,
+          displayName: "Opinto Platform Admin",
+          role: "admin",
+          accountStatus: "active",
+          emailVerifiedAt: new Date(),
+          homeInstitutionId: "uef",
+          homeCampus: "joensuu",
+        })
+        .returning();
+      adminUser = insertedAdmin;
+    } else if (
+      adminUser.role !== "admin" ||
+      adminUser.accountStatus !== "active" ||
+      !adminUser.emailVerifiedAt
+    ) {
+      const [updatedAdmin] = await db
+        .update(users)
+        .set({
+          role: "admin",
+          accountStatus: "active",
+          emailVerifiedAt: adminUser.emailVerifiedAt ?? new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, adminUser.id))
+        .returning();
+      adminUser = updatedAdmin ?? adminUser;
+    }
+
+    // Idempotently seed 1 active welcome announcement
+    const existingAnnouncements = await db
+      .select({ id: platformAnnouncements.id })
+      .from(platformAnnouncements)
+      .where(eq(platformAnnouncements.title, WELCOME_ANNOUNCEMENT_TITLE))
+      .limit(1);
+
+    if (existingAnnouncements.length === 0) {
+      await db.insert(platformAnnouncements).values({
+        title: WELCOME_ANNOUNCEMENT_TITLE,
+        body: "Connect your Peppi/Lukkarikone, Sisu, TimeEdit, or Moodle calendar feeds to detect timetable overlaps and compare conflict-free scenarios across all 35 Finnish higher education institutions.",
+        severity: "info",
+        isActive: true,
+        createdByUserId: adminUser?.id ?? null,
+      });
+    }
+
     console.log(
-      `[@uef-planner/db] Seeded demo user (${DEMO_USER_EMAIL}), 6 courses (30 ECTS), ${sessionsToInsert.length} sessions, and 2 scenarios.`,
+      `[@uef-planner/db] Seeded demo user (${DEMO_USER_EMAIL}), admin (${ADMIN_SEED_EMAIL}), 6 courses (30 ECTS), ${sessionsToInsert.length} sessions, 2 scenarios, and welcome announcement.`,
     );
   } finally {
     await pool.end();

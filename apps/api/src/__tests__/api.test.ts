@@ -1,7 +1,15 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb, createDbPool, runMigrations, users } from "@uef-planner/db";
+import {
+  ADMIN_SEED_EMAIL,
+  createDb,
+  createDbPool,
+  platformAnnouncements,
+  runMigrations,
+  seedDemoData,
+  users,
+} from "@uef-planner/db";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../app.js";
 
@@ -401,5 +409,457 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     expect(patchProfile.statusCode).toBe(200);
     expect(patchProfile.json().user.homeInstitutionId).toBe("aalto");
     expect(patchProfile.json().user.homeCampus).toBe("otaniemi");
+  });
+
+  it("supports email verification request and confirmation flow", async () => {
+    const suffix = crypto.randomBytes(4).toString("hex");
+    const email = `verify.${suffix}@uef.example`;
+    createdEmails.push(email);
+
+    const reg = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email,
+        password: "VerifyPassword123!",
+        displayName: "Verify Student",
+      },
+    });
+    expect(reg.statusCode).toBe(201);
+    expect(reg.json().user.emailVerifiedAt).toBeNull();
+    expect(typeof reg.json().verificationPreviewToken).toBe("string");
+    const cookie = extractCookieHeader(reg.headers["set-cookie"]);
+
+    // Request a fresh verification token
+    const reqRes = await app.inject({
+      method: "POST",
+      url: "/api/auth/verify-email/request",
+      headers: { cookie },
+    });
+    expect(reqRes.statusCode).toBe(200);
+    const token = reqRes.json().verificationPreviewToken as string;
+    expect(typeof token).toBe("string");
+
+    // Confirm verification
+    const confirmRes = await app.inject({
+      method: "POST",
+      url: "/api/auth/verify-email/confirm",
+      payload: { token },
+    });
+    expect(confirmRes.statusCode).toBe(200);
+    expect(confirmRes.json().ok).toBe(true);
+    expect(confirmRes.json().user.emailVerifiedAt).not.toBeNull();
+
+    // Reusing the same token must fail with 400
+    const reuseRes = await app.inject({
+      method: "POST",
+      url: "/api/auth/verify-email/confirm",
+      payload: { token },
+    });
+    expect(reuseRes.statusCode).toBe(400);
+
+    // /api/auth/me now reflects verified timestamp
+    const meRes = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie },
+    });
+    expect(meRes.statusCode).toBe(200);
+    expect(meRes.json().user.emailVerifiedAt).not.toBeNull();
+  });
+
+  it("handles non-enumerating password reset and revokes all existing sessions", async () => {
+    const suffix = crypto.randomBytes(4).toString("hex");
+    const email = `reset.${suffix}@uef.example`;
+    createdEmails.push(email);
+
+    // Unknown email still returns 200 without leaking existence
+    const unknownReset = await app.inject({
+      method: "POST",
+      url: "/api/auth/password-reset/request",
+      payload: { email: `missing.${suffix}@uef.example` },
+    });
+    expect(unknownReset.statusCode).toBe(200);
+    expect(unknownReset.json().ok).toBe(true);
+    expect(unknownReset.json().resetPreviewToken).toBeUndefined();
+
+    // Register user and capture active session cookie
+    const reg = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email,
+        password: "OldPassword123!",
+        displayName: "Reset Student",
+      },
+    });
+    expect(reg.statusCode).toBe(201);
+    const oldCookie = extractCookieHeader(reg.headers["set-cookie"]);
+
+    // Request reset for existing user
+    const reqReset = await app.inject({
+      method: "POST",
+      url: "/api/auth/password-reset/request",
+      payload: { email },
+    });
+    expect(reqReset.statusCode).toBe(200);
+    expect(reqReset.json().ok).toBe(true);
+    const resetToken = reqReset.json().resetPreviewToken as string;
+    expect(typeof resetToken).toBe("string");
+
+    // Confirm reset with new password
+    const confirmReset = await app.inject({
+      method: "POST",
+      url: "/api/auth/password-reset/confirm",
+      payload: {
+        token: resetToken,
+        newPassword: "NewStrongPassword456!",
+      },
+    });
+    expect(confirmReset.statusCode).toBe(200);
+    expect(confirmReset.json().ok).toBe(true);
+
+    // Old session must be revoked
+    const meOld = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie: oldCookie },
+    });
+    expect(meOld.statusCode).toBe(401);
+
+    // Old password no longer works
+    const oldLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email, password: "OldPassword123!" },
+    });
+    expect(oldLogin.statusCode).toBe(401);
+
+    // New password works
+    const newLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email, password: "NewStrongPassword456!" },
+    });
+    expect(newLogin.statusCode).toBe(200);
+    expect(newLogin.json().user.email).toBe(email);
+  });
+
+  it("supports change-password, session management, GDPR export (masked feeds), consent, and account deletion", async () => {
+    const suffix = crypto.randomBytes(4).toString("hex");
+    const email = `gdpr.${suffix}@uef.example`;
+    createdEmails.push(email);
+
+    // Register & create a second session
+    const reg = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      headers: { "user-agent": "Session-Browser-1" },
+      payload: {
+        email,
+        password: "InitialPassword123!",
+        displayName: "GDPR Student",
+      },
+    });
+    expect(reg.statusCode).toBe(201);
+    const cookie1 = extractCookieHeader(reg.headers["set-cookie"]);
+
+    const login2 = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { "user-agent": "Session-Browser-2" },
+      payload: { email, password: "InitialPassword123!" },
+    });
+    expect(login2.statusCode).toBe(200);
+    const cookie2 = extractCookieHeader(login2.headers["set-cookie"]);
+
+    // List active sessions
+    const sessionsRes = await app.inject({
+      method: "GET",
+      url: "/api/auth/sessions",
+      headers: { cookie: cookie2 },
+    });
+    expect(sessionsRes.statusCode).toBe(200);
+    const sessionsList = sessionsRes.json().sessions as Array<{
+      id: string;
+      userAgent: string | null;
+      isCurrent: boolean;
+    }>;
+    expect(sessionsList).toHaveLength(2);
+    const otherSession = sessionsList.find((s) => !s.isCurrent);
+    expect(otherSession).toBeDefined();
+
+    // Revoke session 1 from session 2
+    const revokeRes = await app.inject({
+      method: "DELETE",
+      url: `/api/auth/sessions/${otherSession!.id}`,
+      headers: { cookie: cookie2 },
+    });
+    expect(revokeRes.statusCode).toBe(200);
+
+    const me1AfterRevoke = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie: cookie1 },
+    });
+    expect(me1AfterRevoke.statusCode).toBe(401);
+
+    // Change password while authenticated on session 2
+    const changePwRes = await app.inject({
+      method: "POST",
+      url: "/api/auth/change-password",
+      headers: { cookie: cookie2 },
+      payload: {
+        currentPassword: "InitialPassword123!",
+        newPassword: "ChangedPassword789!",
+      },
+    });
+    expect(changePwRes.statusCode).toBe(200);
+
+    // Record GDPR Art. 7 consent
+    const consentRes = await app.inject({
+      method: "POST",
+      url: "/api/auth/consent",
+      headers: { cookie: cookie2 },
+      payload: {
+        consentVersion: "2026-v1",
+        preferences: true,
+        analytics: false,
+      },
+    });
+    expect(consentRes.statusCode).toBe(201);
+    expect(consentRes.json().consent.necessary).toBe(true);
+    expect(consentRes.json().consent.preferences).toBe(true);
+
+    // Create a semester + calendar feed with a secret token
+    const semRes = await app.inject({
+      method: "POST",
+      url: "/api/semesters",
+      headers: { cookie: cookie2 },
+      payload: {
+        name: "Autumn 2026 GDPR",
+        academicYear: "2026-2027",
+        term: "autumn",
+      },
+    });
+    const semesterId = semRes.json().semester.id as string;
+    const secretToken = "gdpr-secret-feed-token-4321";
+
+    const feedRes = await app.inject({
+      method: "POST",
+      url: "/api/feeds",
+      headers: { cookie: cookie2 },
+      payload: {
+        semesterId,
+        provider: "uef_lukkarikone",
+        label: "GDPR Export Test Feed",
+        url: `https://lukkarit.uef.fi/ical/${secretToken}`,
+      },
+    });
+    expect(feedRes.statusCode).toBe(201);
+
+    // GDPR Art. 15/20 data export — must include user data & masked feed, NEVER raw token
+    const exportRes = await app.inject({
+      method: "GET",
+      url: "/api/auth/export",
+      headers: { cookie: cookie2 },
+    });
+    expect(exportRes.statusCode).toBe(200);
+    const exported = exportRes.json();
+    expect(exported.user.email).toBe(email);
+    expect(exported.semesters).toHaveLength(1);
+    expect(exported.calendarFeeds).toHaveLength(1);
+    expect(exported.calendarFeeds[0].maskedUrl).toBe("https://lukkarit.uef.fi/ical/••••4321");
+    expect(exported.consentRecords).toHaveLength(1);
+    expect(JSON.stringify(exported)).not.toContain(secretToken);
+    expect(JSON.stringify(exported)).not.toContain("passwordHash");
+
+    // GDPR Art. 17 account deletion with wrong password fails
+    const badDelete = await app.inject({
+      method: "DELETE",
+      url: "/api/auth/account",
+      headers: { cookie: cookie2 },
+      payload: { password: "WrongPassword123!" },
+    });
+    expect(badDelete.statusCode).toBe(401);
+
+    // Account deletion with correct password succeeds & cascades
+    const deleteRes = await app.inject({
+      method: "DELETE",
+      url: "/api/auth/account",
+      headers: { cookie: cookie2 },
+      payload: { password: "ChangedPassword789!" },
+    });
+    expect(deleteRes.statusCode).toBe(200);
+    expect(deleteRes.json().ok).toBe(true);
+
+    const meAfterDelete = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie: cookie2 },
+    });
+    expect(meAfterDelete.statusCode).toBe(401);
+  });
+
+  it("enforces admin RBAC, overview metrics, user management, activity logs, and announcement CRUD", async () => {
+    await seedDemoData();
+
+    const suffix = crypto.randomBytes(4).toString("hex");
+    const studentEmail = `student.${suffix}@uef.example`;
+    createdEmails.push(studentEmail);
+
+    const regStudent = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email: studentEmail,
+        password: "StudentPassword123!",
+        displayName: "Regular Student",
+      },
+    });
+    expect(regStudent.statusCode).toBe(201);
+    const studentId = regStudent.json().user.id as string;
+    const studentCookie = extractCookieHeader(regStudent.headers["set-cookie"]);
+
+    // Student MUST receive 403 on admin routes
+    const studentOverview = await app.inject({
+      method: "GET",
+      url: "/api/admin/overview",
+      headers: { cookie: studentCookie },
+    });
+    expect(studentOverview.statusCode).toBe(403);
+
+    // Login as seeded admin
+    const adminLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: {
+        email: ADMIN_SEED_EMAIL,
+        password: process.env["ADMIN_SEED_PASSWORD"] ?? "OpintoAdmin2026!",
+      },
+    });
+    expect(adminLogin.statusCode).toBe(200);
+    expect(adminLogin.json().user.role).toBe("admin");
+    const adminId = adminLogin.json().user.id as string;
+    const adminCookie = extractCookieHeader(adminLogin.headers["set-cookie"]);
+
+    // Admin GET /api/admin/overview
+    const overviewRes = await app.inject({
+      method: "GET",
+      url: "/api/admin/overview",
+      headers: { cookie: adminCookie },
+    });
+    expect(overviewRes.statusCode).toBe(200);
+    const overview = overviewRes.json();
+    expect(overview.totalUsers).toBeGreaterThanOrEqual(2);
+    expect(overview.registrationsByDay).toHaveLength(14);
+    expect(overview.systemHealth.db).toBe("ok");
+    expect(Array.isArray(overview.institutionBreakdown)).toBe(true);
+
+    // Admin GET /api/admin/users with search filter
+    const usersRes = await app.inject({
+      method: "GET",
+      url: `/api/admin/users?q=${encodeURIComponent(studentEmail)}`,
+      headers: { cookie: adminCookie },
+    });
+    expect(usersRes.statusCode).toBe(200);
+    expect(usersRes.json().users).toHaveLength(1);
+    expect(usersRes.json().users[0].email).toBe(studentEmail);
+    expect(JSON.stringify(usersRes.json())).not.toContain("passwordHash");
+
+    // Admin cannot demote or suspend themselves
+    const selfSuspend = await app.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${adminId}`,
+      headers: { cookie: adminCookie },
+      payload: { accountStatus: "suspended" },
+    });
+    expect(selfSuspend.statusCode).toBe(400);
+
+    // Admin suspends student -> revokes sessions & blocks login with 403
+    const suspendRes = await app.inject({
+      method: "PATCH",
+      url: `/api/admin/users/${studentId}`,
+      headers: { cookie: adminCookie },
+      payload: { accountStatus: "suspended" },
+    });
+    expect(suspendRes.statusCode).toBe(200);
+    expect(suspendRes.json().user.accountStatus).toBe("suspended");
+
+    const studentMeAfterSuspend = await app.inject({
+      method: "GET",
+      url: "/api/auth/me",
+      headers: { cookie: studentCookie },
+    });
+    expect(studentMeAfterSuspend.statusCode).toBe(401);
+
+    const suspendedLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: studentEmail, password: "StudentPassword123!" },
+    });
+    expect(suspendedLogin.statusCode).toBe(403);
+
+    // Admin GET /api/admin/activity
+    const activityRes = await app.inject({
+      method: "GET",
+      url: "/api/admin/activity",
+      headers: { cookie: adminCookie },
+    });
+    expect(activityRes.statusCode).toBe(200);
+    expect(Array.isArray(activityRes.json().auditLogs)).toBe(true);
+    expect(activityRes.json().auditLogs.length).toBeGreaterThanOrEqual(1);
+    expect(Array.isArray(activityRes.json().feedSyncRuns)).toBe(true);
+
+    // Public active announcements includes seeded welcome banner
+    const activeAnnouncements = await app.inject({
+      method: "GET",
+      url: "/api/announcements/active",
+    });
+    expect(activeAnnouncements.statusCode).toBe(200);
+    expect(activeAnnouncements.json().announcements.length).toBeGreaterThanOrEqual(1);
+
+    // Admin Announcement CRUD
+    const createAnn = await app.inject({
+      method: "POST",
+      url: "/api/admin/announcements",
+      headers: { cookie: adminCookie },
+      payload: {
+        title: `Maintenance Notice ${suffix}`,
+        body: "Scheduled database maintenance on Sunday 02:00 EET.",
+        severity: "maintenance",
+        isActive: true,
+      },
+    });
+    expect(createAnn.statusCode).toBe(201);
+    const annId = createAnn.json().announcement.id as string;
+
+    const listAnn = await app.inject({
+      method: "GET",
+      url: "/api/admin/announcements",
+      headers: { cookie: adminCookie },
+    });
+    expect(listAnn.statusCode).toBe(200);
+    expect(listAnn.json().announcements.some((a: { id: string }) => a.id === annId)).toBe(true);
+
+    const patchAnn = await app.inject({
+      method: "PATCH",
+      url: `/api/admin/announcements/${annId}`,
+      headers: { cookie: adminCookie },
+      payload: { isActive: false, title: `Updated Notice ${suffix}` },
+    });
+    expect(patchAnn.statusCode).toBe(200);
+    expect(patchAnn.json().announcement.isActive).toBe(false);
+
+    const deleteAnn = await app.inject({
+      method: "DELETE",
+      url: `/api/admin/announcements/${annId}`,
+      headers: { cookie: adminCookie },
+    });
+    expect(deleteAnn.statusCode).toBe(200);
+    expect(deleteAnn.json().ok).toBe(true);
+
+    // Clean up any stray announcement just in case
+    await db.delete(platformAnnouncements).where(eq(platformAnnouncements.id, annId));
   });
 });
