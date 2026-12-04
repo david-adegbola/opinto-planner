@@ -29,7 +29,7 @@ export function LegalLayout({
   title: string;
   subtitle: string;
   lastUpdated: string;
-  badge: string;
+  badge?: string;
   toc: LegalTocItem[];
   children: React.ReactNode;
 }) {
@@ -145,10 +145,12 @@ export function LegalLayout({
 
           {/* Document Body */}
           <article className="bento-card-xl p-6 sm:p-8 lg:col-span-8 lg:p-10 xl:col-span-9">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-major-accent/25 bg-major-bg px-3 py-1 text-[11px] font-bold text-major-accent">
-              {badge}
-            </div>
-            <h1 className="mt-3 font-display text-3xl font-semibold text-text-primary lg:text-[34px] lg:leading-[42px]">
+            {badge && (
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-major-accent/25 bg-major-bg px-3 py-1 text-[11px] font-bold text-major-accent">
+                {badge}
+              </div>
+            )}
+            <h1 className="font-display text-3xl font-semibold text-text-primary lg:text-[34px] lg:leading-[42px]">
               {title}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-text-secondary">{subtitle}</p>

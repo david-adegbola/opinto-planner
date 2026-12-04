@@ -18,7 +18,6 @@ export default function CookiePolicyPage() {
       title="Cookie Policy"
       subtitle="A quick list of the cookies Opinto Planner uses — no ad trackers, no third-party marketing scripts."
       lastUpdated="December 2026"
-      badge="Simple Cookie Summary"
       toc={TOC}
     >
       <section id="cookies-used" className="scroll-mt-8 space-y-3">

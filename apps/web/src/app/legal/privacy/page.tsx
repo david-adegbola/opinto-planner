@@ -17,7 +17,6 @@ export default function PrivacyPolicyPage() {
       title="Privacy Policy"
       subtitle="A plain-English summary of what Opinto Planner stores and how you stay in control of your data."
       lastUpdated="December 2026"
-      badge="Simple Privacy Summary"
       toc={TOC}
     >
       <section id="what-we-store" className="scroll-mt-8 space-y-3">

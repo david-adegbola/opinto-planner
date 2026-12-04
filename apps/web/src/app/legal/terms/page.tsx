@@ -15,9 +15,8 @@ export default function TermsOfServicePage() {
   return (
     <LegalLayout
       title="Terms of Service"
-      subtitle="Simple, plain-English ground rules for using Opinto Planner."
+      subtitle="Plain-English ground rules for using Opinto Planner."
       lastUpdated="December 2026"
-      badge="Simple Terms"
       toc={TOC}
     >
       <section id="about" className="scroll-mt-8 space-y-3">
