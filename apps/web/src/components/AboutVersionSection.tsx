@@ -79,7 +79,7 @@ export function AboutVersionSection() {
           ) : (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
               <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5 text-text-muted" />
+                <Calendar aria-hidden="true" className="h-3.5 w-3.5 text-text-muted" />
                 Released{" "}
                 <time dateTime={latestRelease.releaseDate} className="font-medium text-text-primary">
                   {formatReleaseDate(latestRelease.releaseDate)}
@@ -91,6 +91,18 @@ export function AboutVersionSection() {
               <span className="truncate">{latestRelease.title}</span>
             </div>
           )}
+
+          <p className="mt-1.5 text-[11px] text-text-secondary">
+            Developed by{" "}
+            <a
+              href="https://github.com/david-adegbola"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-text-primary underline decoration-border-default underline-offset-2 transition hover:text-major-accent hover:decoration-major-accent"
+            >
+              David Adegbola
+            </a>
+          </p>
         </div>
       </div>
 

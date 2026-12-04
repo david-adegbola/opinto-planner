@@ -157,9 +157,25 @@ export function LandingPage() {
       {/* Simple Footer */}
       <footer className="border-t border-border-default bg-surface/60">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-6 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2 text-xs font-semibold text-text-primary">
-            <OpintoMark className="h-4 w-4 text-major-accent" />
-            <span>Opinto Planner</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-text-secondary">
+            <span className="inline-flex items-center gap-2 font-semibold text-text-primary">
+              <OpintoMark className="h-4 w-4 text-major-accent" />
+              <span>Opinto Planner</span>
+            </span>
+            <span aria-hidden="true" className="opacity-40">
+              ·
+            </span>
+            <span>
+              Developed by{" "}
+              <a
+                href="https://github.com/david-adegbola"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-text-primary underline decoration-border-default underline-offset-2 transition hover:text-major-accent hover:decoration-major-accent"
+              >
+                David Adegbola
+              </a>
+            </span>
           </div>
           <LegalFooterLinks />
         </div>
