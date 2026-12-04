@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ScenarioSelection, Semester } from "@uef-planner/domain";
 import {
   api,
@@ -121,29 +129,26 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const loadSemesterData = useCallback(
-    async (semesterId: string, scenarioId?: string) => {
-      setDataLoading(true);
-      setError(null);
-      try {
-        const [ov, fd, notifs] = await Promise.all([
-          api.getSemesterOverview(semesterId, scenarioId),
-          api.listFeeds().catch(() => [] as CalendarFeedDto[]),
-          api.listNotifications().catch(() => [] as NotificationDto[]),
-        ]);
-        setOverview(ov);
-        setSelectedScenarioId(ov.activeScenarioId);
-        setFeeds(fd);
-        setNotifications(notifs);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to load schedule data";
-        setError(msg);
-      } finally {
-        setDataLoading(false);
-      }
-    },
-    [],
-  );
+  const loadSemesterData = useCallback(async (semesterId: string, scenarioId?: string) => {
+    setDataLoading(true);
+    setError(null);
+    try {
+      const [ov, fd, notifs] = await Promise.all([
+        api.getSemesterOverview(semesterId, scenarioId),
+        api.listFeeds().catch(() => [] as CalendarFeedDto[]),
+        api.listNotifications().catch(() => [] as NotificationDto[]),
+      ]);
+      setOverview(ov);
+      setSelectedScenarioId(ov.activeScenarioId);
+      setFeeds(fd);
+      setNotifications(notifs);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load schedule data";
+      setError(msg);
+    } finally {
+      setDataLoading(false);
+    }
+  }, []);
 
   const refreshAll = useCallback(
     async (preferredScenarioId?: string) => {
@@ -243,7 +248,10 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       if (!scenario) return;
 
       const updatedSelections: ScenarioSelection[] = scenario.selections
-        .filter((s) => !(s.courseId === params.courseId && s.teachingGroupId === params.fromTeachingGroupId))
+        .filter(
+          (s) =>
+            !(s.courseId === params.courseId && s.teachingGroupId === params.fromTeachingGroupId),
+        )
         .concat({
           courseId: params.courseId,
           teachingGroupId: params.toTeachingGroupId,

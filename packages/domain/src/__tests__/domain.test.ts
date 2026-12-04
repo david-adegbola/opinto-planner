@@ -138,7 +138,9 @@ describe("@uef-planner/domain", () => {
     expect(detectInstitutionByHostname("unknown.example.com")).toBeUndefined();
 
     // Search with optional sector filter
-    expect(searchInstitutions("Helsinki", "university").some((i) => i.id === "helsinki")).toBe(true);
+    expect(searchInstitutions("Helsinki", "university").some((i) => i.id === "helsinki")).toBe(
+      true,
+    );
     expect(searchInstitutions("Helsinki", "uas").some((i) => i.id === "metropolia")).toBe(true);
     expect(searchInstitutions("Otaniemi").some((i) => i.id === "aalto")).toBe(true);
   });

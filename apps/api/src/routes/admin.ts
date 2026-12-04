@@ -203,10 +203,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
             .where(and(...conditions))
             .orderBy(desc(users.createdAt))
         : db.select().from(users).orderBy(desc(users.createdAt)),
-      db
-        .select({ userId: courses.userId, value: count() })
-        .from(courses)
-        .groupBy(courses.userId),
+      db.select({ userId: courses.userId, value: count() }).from(courses).groupBy(courses.userId),
       db
         .select({ userId: calendarFeeds.userId, value: count() })
         .from(calendarFeeds)

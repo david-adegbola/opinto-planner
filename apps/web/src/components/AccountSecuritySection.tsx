@@ -81,10 +81,7 @@ export function AccountSecuritySection() {
       }
       pushToast("success", res.message || "Verification email sent.");
     } catch (err) {
-      pushToast(
-        "error",
-        err instanceof Error ? err.message : "Could not send verification email.",
-      );
+      pushToast("error", err instanceof Error ? err.message : "Could not send verification email.");
     } finally {
       setSendingVerify(false);
     }
@@ -181,10 +178,7 @@ export function AccountSecuritySection() {
   const isDemo = Boolean(user?.isDemo);
 
   return (
-    <section
-      aria-label="Account Security and Privacy"
-      className="bento-card-xl space-y-6 p-6"
-    >
+    <section aria-label="Account Security and Privacy" className="bento-card-xl space-y-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary">
@@ -369,9 +363,7 @@ export function AccountSecuritySection() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-semibold text-text-primary">
-                        {sess.userAgent
-                          ? sess.userAgent.slice(0, 48)
-                          : "Browser Session"}
+                        {sess.userAgent ? sess.userAgent.slice(0, 48) : "Browser Session"}
                       </span>
                       {sess.isCurrent && (
                         <span className="shrink-0 rounded-full bg-resolved-bg px-2 py-0.5 text-[10px] font-bold text-resolved">
@@ -402,9 +394,7 @@ export function AccountSecuritySection() {
       {/* GDPR Data Portability & Cookie Preferences */}
       <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-border-default bg-subtle/40 p-5 sm:flex-row sm:items-center">
         <div>
-          <div className="text-sm font-bold text-text-primary">
-            Your Data &amp; Cookies
-          </div>
+          <div className="text-sm font-bold text-text-primary">Your Data &amp; Cookies</div>
           <p className="mt-1 text-xs text-text-secondary">
             Export a complete machine-readable JSON archive of your profile, semesters, courses,
             scenarios, and consent records (GDPR Art. 15 &amp; Art. 20), or adjust your cookie

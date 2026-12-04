@@ -1,9 +1,5 @@
 import type { CalendarFeedProvider, SourceType } from "@uef-planner/domain";
-import {
-  parseIcsContent,
-  type NormalizedFeedResult,
-  type ParseIcsOptions,
-} from "./ics-parser.js";
+import { parseIcsContent, type NormalizedFeedResult, type ParseIcsOptions } from "./ics-parser.js";
 import { fetchIcsSafely, type FetchIcsOptions } from "./security.js";
 
 export interface ProviderFetchInput {

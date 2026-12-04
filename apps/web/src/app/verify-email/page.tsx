@@ -18,9 +18,7 @@ function VerifyEmailContent() {
     token ? "verifying" : "idle",
   );
   const [message, setMessage] = useState<string>(
-    token
-      ? "Verifying your email address…"
-      : "No verification token was provided in this link.",
+    token ? "Verifying your email address…" : "No verification token was provided in this link.",
   );
   const [resending, setResending] = useState(false);
   const [resendInfo, setResendInfo] = useState<string | null>(null);
@@ -45,9 +43,7 @@ function VerifyEmailContent() {
       .catch((err) => {
         setStatus("error");
         setMessage(
-          err instanceof Error
-            ? err.message
-            : "This verification link is invalid or has expired.",
+          err instanceof Error ? err.message : "This verification link is invalid or has expired.",
         );
       });
   }, [token, refreshAll]);

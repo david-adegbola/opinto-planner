@@ -10,9 +10,7 @@ export default function NotFound() {
         <h1 className="mt-2 font-display text-2xl font-semibold text-text-primary">
           This page doesn&apos;t exist
         </h1>
-        <p className="mt-2 text-sm text-text-secondary">
-          Return to your Opinto Planner dashboard.
-        </p>
+        <p className="mt-2 text-sm text-text-secondary">Return to your Opinto Planner dashboard.</p>
         <div className="mt-6">
           <Link href="/" className="btn-primary">
             Back to Dashboard

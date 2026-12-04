@@ -217,10 +217,12 @@ function DashboardContent() {
       {overview && overview.courses.length === 0 ? (
         <div className="bento-card-xl p-8 text-center">
           <BookOpen className="mx-auto h-8 w-8 text-major-accent" />
-          <h2 className="mt-3 font-display text-xl font-semibold">No courses in this semester yet</h2>
+          <h2 className="mt-3 font-display text-xl font-semibold">
+            No courses in this semester yet
+          </h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-text-secondary">
-            Add your courses manually, upload a calendar `.ics` file, or explore with the
-            Joensuu SuFoBe + Data Science demo semester.
+            Add your courses manually, upload a calendar `.ics` file, or explore with the Joensuu
+            SuFoBe + Data Science demo semester.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link href="/courses" className="btn-primary">
@@ -260,9 +262,7 @@ function DashboardContent() {
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-text-primary">Conflict Spotlight</h2>
-                    <p className="text-xs text-text-secondary">
-                      Overlap and campus travel check
-                    </p>
+                    <p className="text-xs text-text-secondary">Overlap and campus travel check</p>
                   </div>
                 </div>
                 {(kpis?.totalConflictsCount ?? 0) === 0 ? (
@@ -473,10 +473,7 @@ function DashboardContent() {
                               {formatTimeRange(session.startAt, session.endAt)}
                             </span>
                             {course && (
-                              <RoleBadge
-                                role={course.role}
-                                programmeName={course.programmeName}
-                              />
+                              <RoleBadge role={course.role} programmeName={course.programmeName} />
                             )}
                             <span className="rounded-tag bg-surface px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
                               {activityLabel(session.activityType)}

@@ -64,8 +64,7 @@ function TimetableContent() {
   const conflictSessionMeta = useMemo(() => {
     const map = new Map<string, { severity: string; type: string; isTravel: boolean }>();
     for (const cg of overview?.evaluation.conflictGroups ?? []) {
-      const isTravel =
-        cg.type === "cross_campus_travel" || cg.type === "tight_building_transition";
+      const isTravel = cg.type === "cross_campus_travel" || cg.type === "tight_building_transition";
       for (const inst of cg.instances) {
         map.set(inst.sessionAId, { severity: cg.severity, type: cg.type, isTravel });
         map.set(inst.sessionBId, { severity: cg.severity, type: cg.type, isTravel });
@@ -430,7 +429,9 @@ function TimetableContent() {
                               className={`pointer-events-none absolute bottom-1.5 left-1 top-1.5 w-[3px] rounded-full ${theme.bar}`}
                             />
                             <div className="flex items-center justify-between gap-1">
-                              <span className={`font-metric truncate text-[10px] font-semibold ${theme.titleColor}`}>
+                              <span
+                                className={`font-metric truncate text-[10px] font-semibold ${theme.titleColor}`}
+                              >
                                 {formatTimeRange(session.startAt, session.endAt)}
                               </span>
                               {conflict && (
@@ -536,7 +537,9 @@ function TimetableContent() {
                       <span className="font-metric text-xs font-bold text-text-primary">
                         {formatShortDate(s.startAt)} · {formatTimeRange(s.startAt, s.endAt)}
                       </span>
-                      {course && <RoleBadge role={course.role} programmeName={course.programmeName} />}
+                      {course && (
+                        <RoleBadge role={course.role} programmeName={course.programmeName} />
+                      )}
                       {conflict && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-critical-bg px-2 py-0.5 text-[11px] font-bold text-critical">
                           <AlertTriangle className="h-3 w-3" />

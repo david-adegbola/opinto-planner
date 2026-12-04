@@ -211,8 +211,9 @@ function SemesterContent() {
             <div>
               <h2 className="text-lg font-bold text-text-primary">Weekly Scheduled Hours</h2>
               <p className="text-xs text-text-secondary">
-                Peak: <span className="font-metric font-bold">{workload?.peakWeeklyHours ?? 0}h</span>{" "}
-                · Avg:{" "}
+                Peak:{" "}
+                <span className="font-metric font-bold">{workload?.peakWeeklyHours ?? 0}h</span> ·
+                Avg:{" "}
                 <span className="font-metric font-bold">{workload?.averageWeeklyHours ?? 0}h</span>
               </p>
             </div>
@@ -288,7 +289,9 @@ function SemesterContent() {
                         <Calendar className="h-3.5 w-3.5" />
                         {formatShortDate(ex.startAt)}
                       </span>
-                      {course && <RoleBadge role={course.role} programmeName={course.programmeName} />}
+                      {course && (
+                        <RoleBadge role={course.role} programmeName={course.programmeName} />
+                      )}
                     </div>
                     <div className="mt-1.5 text-sm font-bold text-text-primary">
                       {course?.code} · {ex.title}

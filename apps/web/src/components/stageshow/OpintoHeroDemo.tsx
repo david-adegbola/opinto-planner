@@ -116,11 +116,7 @@ export function OpintoHeroDemo() {
           const minorCell = s.resolved ? RESOLVED_CELL : CLASH_CELL;
 
           const majorRect = cellRect(shift(MAJOR_CELL, colOffset), colW);
-          const minorRect = cellRect(
-            shift(minorCell, colOffset),
-            colW,
-            isConflicting ? 10 : 0,
-          );
+          const minorRect = cellRect(shift(minorCell, colOffset), colW, isConflicting ? 10 : 0);
           const ghostRect = cellRect(shift(RESOLVED_CELL, colOffset), colW);
 
           return (
@@ -287,7 +283,11 @@ export function OpintoHeroDemo() {
 
               {/* Confirmation Toast */}
               <div className="opinto-ss__toast" data-show={s.showToast}>
-                <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[#CBE0D2]" strokeWidth={2} />
+                <CheckCircle2
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 text-[#CBE0D2]"
+                  strokeWidth={2}
+                />
                 <span>Swapped to Group 2 — clash cleared</span>
               </div>
 

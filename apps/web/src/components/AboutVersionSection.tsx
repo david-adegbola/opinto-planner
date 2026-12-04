@@ -81,7 +81,10 @@ export function AboutVersionSection() {
               <span className="inline-flex items-center gap-1">
                 <Calendar aria-hidden="true" className="h-3.5 w-3.5 text-text-muted" />
                 Released{" "}
-                <time dateTime={latestRelease.releaseDate} className="font-medium text-text-primary">
+                <time
+                  dateTime={latestRelease.releaseDate}
+                  className="font-medium text-text-primary"
+                >
                   {formatReleaseDate(latestRelease.releaseDate)}
                 </time>
               </span>
@@ -106,10 +109,7 @@ export function AboutVersionSection() {
         </div>
       </div>
 
-      <Link
-        href="/changelog"
-        className="btn-secondary shrink-0 self-start text-xs sm:self-center"
-      >
+      <Link href="/changelog" className="btn-secondary shrink-0 self-start text-xs sm:self-center">
         <History className="h-3.5 w-3.5" />
         Version History
         <ArrowRight className="h-3.5 w-3.5" />

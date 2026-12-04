@@ -62,7 +62,9 @@ async function main() {
           }
         }
 
-        console.log(`[@uef-planner/worker] poll-due-feeds checked ${activeFeeds.length} feeds, enqueued ${enqueued}.`);
+        console.log(
+          `[@uef-planner/worker] poll-due-feeds checked ${activeFeeds.length} feeds, enqueued ${enqueued}.`,
+        );
         return { checked: activeFeeds.length, enqueued };
       }
 

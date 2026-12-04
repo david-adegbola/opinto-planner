@@ -25,8 +25,7 @@ export default function ForgotPasswordPage() {
     try {
       const res = await api.requestPasswordReset(email.trim());
       setSubmittedMessage(
-        res.message ||
-          "If an account with that email exists, a password reset link has been sent.",
+        res.message || "If an account with that email exists, a password reset link has been sent.",
       );
       setPreviewToken(res.resetPreviewToken ?? null);
     } catch (err) {

@@ -2,15 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { compareScenarios, evaluateScenario, type ScenarioComparison } from "@uef-planner/scheduling-engine";
 import {
-  ArrowRight,
-  CheckCircle2,
-  GitCompareArrows,
-  Plus,
-  Sparkles,
-  X,
-} from "lucide-react";
+  compareScenarios,
+  evaluateScenario,
+  type ScenarioComparison,
+} from "@uef-planner/scheduling-engine";
+import { ArrowRight, CheckCircle2, GitCompareArrows, Plus, Sparkles, X } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge, ResolvedBadge, SeverityBadge } from "@/components/Badges";
@@ -27,8 +24,15 @@ export default function ScenariosPage() {
 
 function ScenariosContent() {
   const router = useRouter();
-  const { activeSemester, overview, isDemoActive, activateScenario, switchScenario, refreshAll, pushToast } =
-    usePlanner();
+  const {
+    activeSemester,
+    overview,
+    isDemoActive,
+    activateScenario,
+    switchScenario,
+    refreshAll,
+    pushToast,
+  } = usePlanner();
 
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
@@ -131,12 +135,14 @@ function ScenariosContent() {
   // Identify best (fewest critical, then fewest total conflicts) scenario
   const recommendedId = useMemo(() => {
     if (evaluatedList.length < 2) return null;
-    const sorted = evaluatedList.slice().sort(
-      (a, b) =>
-        a.result.kpis.conflictsBySeverity.CRITICAL - b.result.kpis.conflictsBySeverity.CRITICAL ||
-        a.result.kpis.totalConflictsCount - b.result.kpis.totalConflictsCount ||
-        b.result.kpis.totalEcts - a.result.kpis.totalEcts,
-    );
+    const sorted = evaluatedList
+      .slice()
+      .sort(
+        (a, b) =>
+          a.result.kpis.conflictsBySeverity.CRITICAL - b.result.kpis.conflictsBySeverity.CRITICAL ||
+          a.result.kpis.totalConflictsCount - b.result.kpis.totalConflictsCount ||
+          b.result.kpis.totalEcts - a.result.kpis.totalEcts,
+      );
     return sorted[0]?.scenario.id ?? null;
   }, [evaluatedList]);
 
@@ -220,7 +226,11 @@ function ScenariosContent() {
               </p>
             </div>
           </div>
-          <button type="button" onClick={() => setShowCreate(true)} className="btn-primary shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowCreate(true)}
+            className="btn-primary shrink-0"
+          >
             Clone Baseline
           </button>
         </div>
@@ -283,7 +293,11 @@ function ScenariosContent() {
                   <KpiRow
                     label="Total ECTS"
                     value={`${k.totalEcts} ECTS`}
-                    delta={cmp && cmp.ectsDelta !== 0 ? `${cmp.ectsDelta > 0 ? "+" : ""}${cmp.ectsDelta}` : undefined}
+                    delta={
+                      cmp && cmp.ectsDelta !== 0
+                        ? `${cmp.ectsDelta > 0 ? "+" : ""}${cmp.ectsDelta}`
+                        : undefined
+                    }
                   />
                   <KpiRow
                     label="Total Conflicts"

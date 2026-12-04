@@ -40,10 +40,7 @@ export function InstitutionPicker({
     () => FINNISH_INSTITUTIONS.filter((i) => i.sector === "university").length,
     [],
   );
-  const uasCount = useMemo(
-    () => FINNISH_INSTITUTIONS.filter((i) => i.sector === "uas").length,
-    [],
-  );
+  const uasCount = useMemo(() => FINNISH_INSTITUTIONS.filter((i) => i.sector === "uas").length, []);
 
   const filtered = useMemo(() => {
     return searchInstitutions(query, sector === "all" ? undefined : sector);
@@ -69,7 +66,11 @@ export function InstitutionPicker({
       </div>
 
       {/* Sector Filter Pills */}
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Institution sector filter">
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label="Institution sector filter"
+      >
         {(
           [
             ["all", `All (${totalCount})`],

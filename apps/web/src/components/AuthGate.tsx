@@ -19,9 +19,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           <p className="font-display text-lg font-semibold text-text-primary">
             Loading your schedule…
           </p>
-          <p className="text-xs text-text-secondary">
-            Checking your courses and class times.
-          </p>
+          <p className="text-xs text-text-secondary">Checking your courses and class times.</p>
         </div>
       </main>
     );

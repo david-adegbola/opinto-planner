@@ -12,7 +12,11 @@ import {
   teachingSessions,
   type Database,
 } from "@uef-planner/db";
-import { AcademicTermSchema, PeriodDefinitionSchema, getInstitutionById } from "@uef-planner/domain";
+import {
+  AcademicTermSchema,
+  PeriodDefinitionSchema,
+  getInstitutionById,
+} from "@uef-planner/domain";
 import { evaluateScenario } from "@uef-planner/scheduling-engine";
 import { createRequireAuth } from "../auth.js";
 import type { ApiConfig } from "../config.js";
@@ -93,7 +97,9 @@ export async function registerSemesterRoutes(app: FastifyInstance, deps: Semeste
       .returning();
 
     if (!created) {
-      return reply.code(500).send({ error: "InternalError", message: "Failed to create semester." });
+      return reply
+        .code(500)
+        .send({ error: "InternalError", message: "Failed to create semester." });
     }
 
     // Create default baseline scenario for the new semester

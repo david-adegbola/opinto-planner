@@ -20,10 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { OpintoMark } from "@/components/OpintoMark";
-import {
-  getInstitutionById,
-  normalizeFinnishLocationKey,
-} from "@uef-planner/domain";
+import { getInstitutionById, normalizeFinnishLocationKey } from "@uef-planner/domain";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge } from "@/components/Badges";
 import { LegalFooterLinks } from "@/components/CookieConsent";
@@ -47,17 +44,17 @@ const DESKTOP_NAV: NavItem[] = [
     icon: AlertTriangle,
     showConflictCount: true,
   },
-  { href: "/scenarios", label: "Scenario Planner", mobileLabel: "Scenarios", icon: GitCompareArrows },
+  {
+    href: "/scenarios",
+    label: "Scenario Planner",
+    mobileLabel: "Scenarios",
+    icon: GitCompareArrows,
+  },
   { href: "/semester", label: "Semester Planner", icon: GanttChartSquare },
   { href: "/settings", label: "Settings & Feeds", icon: Settings },
 ];
 
-const MOBILE_NAV: NavItem[] = [
-  DESKTOP_NAV[0]!,
-  DESKTOP_NAV[2]!,
-  DESKTOP_NAV[3]!,
-  DESKTOP_NAV[4]!,
-];
+const MOBILE_NAV: NavItem[] = [DESKTOP_NAV[0]!, DESKTOP_NAV[2]!, DESKTOP_NAV[3]!, DESKTOP_NAV[4]!];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -87,9 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!user?.homeCampus) return null;
     if (user.homeCampus === "online") return "Online";
     const key = normalizeFinnishLocationKey(user.homeCampus);
-    const matched = homeInstitution?.campuses.find(
-      (c) => normalizeFinnishLocationKey(c) === key,
-    );
+    const matched = homeInstitution?.campuses.find((c) => normalizeFinnishLocationKey(c) === key);
     if (matched) return matched;
     return user.homeCampus.charAt(0).toUpperCase() + user.homeCampus.slice(1);
   })();
@@ -125,9 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="font-display text-lg font-semibold leading-tight text-white">
                 Opinto Planner
               </div>
-              <div className="truncate text-[11px] font-medium text-white/80">
-                {brandSubtitle}
-              </div>
+              <div className="truncate text-[11px] font-medium text-white/80">{brandSubtitle}</div>
             </div>
           </Link>
 

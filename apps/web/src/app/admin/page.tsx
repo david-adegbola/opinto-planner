@@ -265,7 +265,11 @@ function AdminDashboardContent() {
     return Math.round((overview.feedSyncStats.success / overview.feedSyncStats.total) * 100);
   }, [overview]);
 
-  const TABS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  const TABS: Array<{
+    id: AdminTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
     { id: "overview", label: "Overview & Analytics", icon: BarChart3 },
     { id: "users", label: "Users & Registrations", icon: Users },
     { id: "content", label: "Content Management", icon: Megaphone },
@@ -641,7 +645,9 @@ function AdminDashboardContent() {
                                 })
                               }
                               className="btn-secondary px-2.5 py-1 text-[11px] disabled:opacity-40"
-                              title={row.role === "admin" ? "Demote to student" : "Promote to admin"}
+                              title={
+                                row.role === "admin" ? "Demote to student" : "Promote to admin"
+                              }
                             >
                               <UserCog className="h-3 w-3" />
                               {row.role === "admin" ? "Demote" : "Promote"}

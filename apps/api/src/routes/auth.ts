@@ -270,11 +270,7 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
     const body = LoginBodySchema.parse(request.body);
     const normalizedEmail = body.email.trim().toLowerCase();
 
-    const rows = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, normalizedEmail))
-      .limit(1);
+    const rows = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
     const user = rows[0];
     if (!user) {
@@ -458,11 +454,7 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
     const body = PasswordResetRequestBodySchema.parse(request.body);
     const normalizedEmail = body.email.trim().toLowerCase();
 
-    const rows = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, normalizedEmail))
-      .limit(1);
+    const rows = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
 
     const user = rows[0];
     let resetPreviewToken: string | undefined;
@@ -649,41 +641,39 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
   app.get("/api/auth/export", { preHandler: requireAuth }, async (request) => {
     const userId = request.authUser!.id;
 
-    const [
-      userSemesters,
-      userCourses,
-      userScenarios,
-      userFeeds,
-      userNotifications,
-      userConsents,
-    ] = await Promise.all([
-      db
-        .select()
-        .from(semesters)
-        .where(eq(semesters.userId, userId))
-        .orderBy(desc(semesters.createdAt)),
-      db.select().from(courses).where(eq(courses.userId, userId)).orderBy(desc(courses.createdAt)),
-      db
-        .select()
-        .from(scenarios)
-        .where(eq(scenarios.userId, userId))
-        .orderBy(desc(scenarios.createdAt)),
-      db
-        .select()
-        .from(calendarFeeds)
-        .where(eq(calendarFeeds.userId, userId))
-        .orderBy(desc(calendarFeeds.createdAt)),
-      db
-        .select()
-        .from(notifications)
-        .where(eq(notifications.userId, userId))
-        .orderBy(desc(notifications.createdAt)),
-      db
-        .select()
-        .from(consentRecords)
-        .where(eq(consentRecords.userId, userId))
-        .orderBy(desc(consentRecords.createdAt)),
-    ]);
+    const [userSemesters, userCourses, userScenarios, userFeeds, userNotifications, userConsents] =
+      await Promise.all([
+        db
+          .select()
+          .from(semesters)
+          .where(eq(semesters.userId, userId))
+          .orderBy(desc(semesters.createdAt)),
+        db
+          .select()
+          .from(courses)
+          .where(eq(courses.userId, userId))
+          .orderBy(desc(courses.createdAt)),
+        db
+          .select()
+          .from(scenarios)
+          .where(eq(scenarios.userId, userId))
+          .orderBy(desc(scenarios.createdAt)),
+        db
+          .select()
+          .from(calendarFeeds)
+          .where(eq(calendarFeeds.userId, userId))
+          .orderBy(desc(calendarFeeds.createdAt)),
+        db
+          .select()
+          .from(notifications)
+          .where(eq(notifications.userId, userId))
+          .orderBy(desc(notifications.createdAt)),
+        db
+          .select()
+          .from(consentRecords)
+          .where(eq(consentRecords.userId, userId))
+          .orderBy(desc(consentRecords.createdAt)),
+      ]);
 
     const courseIds = userCourses.map((c) => c.id);
     const scenarioIds = userScenarios.map((s) => s.id);
@@ -838,19 +828,11 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
   });
 
   app.post("/api/demo/login", async (request, reply) => {
-    let rows = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, DEMO_USER_EMAIL))
-      .limit(1);
+    let rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
 
     if (rows.length === 0) {
       await seedDemoData(config.databaseUrl);
-      rows = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, DEMO_USER_EMAIL))
-        .limit(1);
+      rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
     }
 
     const demoUser = rows[0];
@@ -887,11 +869,7 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
 
     await seedDemoData(config.databaseUrl);
 
-    const rows = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, DEMO_USER_EMAIL))
-      .limit(1);
+    const rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
 
     const demoUser = rows[0];
     if (!demoUser) {

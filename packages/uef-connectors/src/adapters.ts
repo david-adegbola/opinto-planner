@@ -6,17 +6,9 @@ import {
   type FinnishInstitution,
   type SourceType,
 } from "@uef-planner/domain";
-import {
-  parseIcsContent,
-  type NormalizedFeedResult,
-  type ParseIcsOptions,
-} from "./ics-parser.js";
+import { parseIcsContent, type NormalizedFeedResult, type ParseIcsOptions } from "./ics-parser.js";
 import { fetchIcsSafely, type FetchIcsOptions } from "./security.js";
-import {
-  extractCourseCode,
-  parseCampusLocation,
-  type ParsedLocation,
-} from "./location-parser.js";
+import { extractCourseCode, parseCampusLocation, type ParsedLocation } from "./location-parser.js";
 
 export interface InstitutionAdapterParseInput {
   url?: string;
@@ -74,8 +66,16 @@ interface CampusBuildingPattern {
 
 const FINNISH_BUILDING_PATTERNS: readonly CampusBuildingPattern[] = [
   // Aalto University (Otaniemi)
-  { pattern: /\b(cs\s*building|tietotekniikantalo|t-talo|konemiehentie\s*2)\b/i, campus: "otaniemi", building: "CS Building" },
-  { pattern: /\b(undergraduate\s*centre|kandidaattikeskus|otakaari\s*1)\b/i, campus: "otaniemi", building: "Undergraduate Centre" },
+  {
+    pattern: /\b(cs\s*building|tietotekniikantalo|t-talo|konemiehentie\s*2)\b/i,
+    campus: "otaniemi",
+    building: "CS Building",
+  },
+  {
+    pattern: /\b(undergraduate\s*centre|kandidaattikeskus|otakaari\s*1)\b/i,
+    campus: "otaniemi",
+    building: "Undergraduate Centre",
+  },
   { pattern: /\b(dipoli|otakaari\s*24)\b/i, campus: "otaniemi", building: "Dipoli" },
   { pattern: /\b(tuas|maarintie\s*8)\b/i, campus: "otaniemi", building: "TUAS Building" },
   { pattern: /\b(väre|otaniementie\s*14)\b/i, campus: "otaniemi", building: "Väre" },
@@ -91,7 +91,11 @@ const FINNISH_BUILDING_PATTERNS: readonly CampusBuildingPattern[] = [
   { pattern: /\bmeilahti\b/i, campus: "meilahti", building: "Meilahti" },
   { pattern: /\bviikki\b/i, campus: "viikki", building: "Viikki" },
   // Tampere University / TAMK
-  { pattern: /\b(tietotalo|sähkötalo|konetalo|festia|kampusareena|rakennustalo)\b/i, campus: "hervanta", building: "Hervanta" },
+  {
+    pattern: /\b(tietotalo|sähkötalo|konetalo|festia|kampusareena|rakennustalo)\b/i,
+    campus: "hervanta",
+    building: "Hervanta",
+  },
   { pattern: /\bhervanta\b/i, campus: "hervanta", building: "Hervanta" },
   { pattern: /\b(kauppi|arvo)\b/i, campus: "kauppi", building: "Kauppi" },
   { pattern: /\b(pinni|linna|päätalo)\b/i, campus: "tampere", building: "City Centre" },
@@ -107,7 +111,11 @@ const FINNISH_BUILDING_PATTERNS: readonly CampusBuildingPattern[] = [
   { pattern: /\blinnanmaa\b/i, campus: "linnanmaa", building: "Linnanmaa" },
   { pattern: /\bkontinkangas\b/i, campus: "kontinkangas", building: "Kontinkangas" },
   // Turku / UTU / TurkuAMK
-  { pattern: /\b(kupittaa|educity|ict-city|lemminkäisenkatu)\b/i, campus: "kupittaa", building: "Kupittaa" },
+  {
+    pattern: /\b(kupittaa|educity|ict-city|lemminkäisenkatu)\b/i,
+    campus: "kupittaa",
+    building: "Kupittaa",
+  },
   { pattern: /\blinnankatu\b/i, campus: "turku", building: "Linnankatu" },
   // LUT / LAB
   { pattern: /\bskinnarila\b/i, campus: "skinnarila", building: "Skinnarila" },
@@ -168,7 +176,9 @@ function isOnlineText(location: string, summary?: string | null): boolean {
 }
 
 function extractRoomCode(location: string): string | null {
-  const roomLabeled = location.match(/\b(?:room|sali|auditorio|luokka|tila)\s+([A-Z0-9][A-Z0-9._-]{0,12})\b/i);
+  const roomLabeled = location.match(
+    /\b(?:room|sali|auditorio|luokka|tila)\s+([A-Z0-9][A-Z0-9._-]{0,12})\b/i,
+  );
   if (roomLabeled?.[1]) {
     return roomLabeled[1];
   }
@@ -184,11 +194,7 @@ function defaultCampusForInstitution(institutionId?: string): Campus {
   const inst = getInstitutionById(institutionId);
   const firstCity = inst?.cities[0];
   if (!firstCity) return "other";
-  return firstCity
-    .toLowerCase()
-    .replace(/ä/g, "a")
-    .replace(/ö/g, "o")
-    .replace(/å/g, "a");
+  return firstCity.toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/å/g, "a");
 }
 
 function parseFinnishLocation(
@@ -425,7 +431,9 @@ export class TimeEditAdapter extends BaseIcsAdapter {
     if (lutCode?.[1]) return lutCode[1];
 
     // 2. LAB UAS / Peppi-style codes: AT00BT12, LAB00123, K0001234
-    const labCode = combined.match(/\b([A-Z]{2,4}\d{2}[A-Z]{2}\d{2}(?:-\d{3,4})?|[A-Z]{2,4}\d{4,6})\b/);
+    const labCode = combined.match(
+      /\b([A-Z]{2,4}\d{2}[A-Z]{2}\d{2}(?:-\d{3,4})?|[A-Z]{2,4}\d{4,6})\b/,
+    );
     if (labCode?.[1]) return labCode[1];
 
     return extractCourseCode(summary, description);
@@ -540,10 +548,7 @@ export function detectInstitutionFromUrl(url: string): FinnishInstitution | unde
 
   // Handle shared TimeEdit host paths (e.g. https://cloud.timeedit.net/lut/web/...)
   if (host === "timeedit.net" || host.endsWith(".timeedit.net")) {
-    const segments = parsed.pathname
-      .toLowerCase()
-      .split("/")
-      .filter(Boolean);
+    const segments = parsed.pathname.toLowerCase().split("/").filter(Boolean);
     for (const seg of segments) {
       const cleaned = seg.replace(/[^a-z0-9-]/g, "");
       if (cleaned === "lut" || cleaned.startsWith("lut_")) {
@@ -611,7 +616,11 @@ export function resolveAdapter(options?: {
       if (host.startsWith("sisu.")) {
         return new SisuCalendarAdapter(institutionId);
       }
-      if (host.startsWith("lukkarit.") || host.startsWith("lukkarikone.") || host.startsWith("peppi.")) {
+      if (
+        host.startsWith("lukkarit.") ||
+        host.startsWith("lukkarikone.") ||
+        host.startsWith("peppi.")
+      ) {
         return new PeppiLukkarikoneAdapter(institutionId);
       }
     } catch {

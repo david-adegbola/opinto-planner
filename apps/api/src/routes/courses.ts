@@ -214,7 +214,9 @@ export async function registerCourseRoutes(app: FastifyInstance, deps: CourseRou
         .returning();
 
       if (!created) {
-        return reply.code(500).send({ error: "InternalError", message: "Failed to create course." });
+        return reply
+          .code(500)
+          .send({ error: "InternalError", message: "Failed to create course." });
       }
 
       return reply.code(201).send({ course: mapCourseRow(created) });
@@ -434,9 +436,7 @@ export async function registerCourseRoutes(app: FastifyInstance, deps: CourseRou
 
     return {
       group: mapGroupRow(updatedGroup),
-      ...(updatedSessions !== undefined
-        ? { sessions: updatedSessions.map(mapSessionRow) }
-        : {}),
+      ...(updatedSessions !== undefined ? { sessions: updatedSessions.map(mapSessionRow) } : {}),
     };
   });
 }

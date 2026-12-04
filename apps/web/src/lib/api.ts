@@ -21,10 +21,7 @@ import type {
   TeachingSession,
   AcademicPeriodId,
 } from "@uef-planner/domain";
-import type {
-  ScenarioComparison,
-  ScheduleEvaluationResult,
-} from "@uef-planner/scheduling-engine";
+import type { ScenarioComparison, ScheduleEvaluationResult } from "@uef-planner/scheduling-engine";
 
 export interface AuthUser {
   id: string;
@@ -300,7 +297,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!res.ok) {
-    const errObj = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
+    const errObj =
+      typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
     const msg =
       (errObj && typeof errObj.message === "string" && errObj.message) ||
       (errObj && typeof errObj.error === "string" && errObj.error) ||
@@ -311,8 +309,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-let cachedReleasesPromise: Promise<{ latestVersion: string; releases: PublicReleaseEntry[] }> | null =
-  null;
+let cachedReleasesPromise: Promise<{
+  latestVersion: string;
+  releases: PublicReleaseEntry[];
+}> | null = null;
 
 export const api = {
   // Institutions & Releases
@@ -373,12 +373,13 @@ export const api = {
     majorProgramme?: string;
     minorProgramme?: string;
   }): Promise<AuthUser & { verificationPreviewToken?: string }> {
-    const res = await request<
-      { user: AuthUser; verificationPreviewToken?: string } | AuthUser
-    >("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+    const res = await request<{ user: AuthUser; verificationPreviewToken?: string } | AuthUser>(
+      "/api/auth/register",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
     if ("user" in res) {
       return {
         ...res.user,
@@ -439,10 +440,7 @@ export const api = {
     return "semester" in res ? res.semester : res;
   },
 
-  async getSemesterOverview(
-    semesterId: string,
-    scenarioId?: string,
-  ): Promise<SemesterOverviewDto> {
+  async getSemesterOverview(semesterId: string, scenarioId?: string): Promise<SemesterOverviewDto> {
     const query = scenarioId ? `?scenarioId=${encodeURIComponent(scenarioId)}` : "";
     const res = await request<SemesterOverviewDto & { groups?: TeachingGroup[] }>(
       `/api/semesters/${semesterId}/overview${query}`,
@@ -455,13 +453,10 @@ export const api = {
 
   // Courses
   async createCourse(semesterId: string, payload: CreateCoursePayload): Promise<Course> {
-    const res = await request<{ course: Course } | Course>(
-      `/api/semesters/${semesterId}/courses`,
-      {
-        method: "POST",
-        body: JSON.stringify(payload),
-      },
-    );
+    const res = await request<{ course: Course } | Course>(`/api/semesters/${semesterId}/courses`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
     return "course" in res ? res.course : res;
   },
 

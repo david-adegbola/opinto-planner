@@ -60,7 +60,10 @@ const FeedIdParamsSchema = z.object({
 const ImportIcsBodySchema = z.object({
   semesterId: z.string().uuid(),
   institutionId: OptionalInstitutionIdSchema,
-  icsContent: z.string().min(10).max(5 * 1024 * 1024),
+  icsContent: z
+    .string()
+    .min(10)
+    .max(5 * 1024 * 1024),
   provider: CalendarFeedProviderSchema.optional().default("uef_lukkarikone"),
   dryRun: z.boolean().optional().default(false),
   selectedCourseCodes: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
@@ -104,8 +107,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
 
     const detectedInst = detectInstitutionFromUrl(body.url);
     const effectiveInstitutionId = body.institutionId ?? detectedInst?.id ?? undefined;
-    const effectiveProvider =
-      body.provider ?? detectedInst?.defaultFeedProvider ?? "generic_ics";
+    const effectiveProvider = body.provider ?? detectedInst?.defaultFeedProvider ?? "generic_ics";
 
     const adapter = resolveAdapter({
       institutionId: effectiveInstitutionId,
@@ -130,9 +132,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
       return reply.code(400).send({
         error: "FeedPreviewFailed",
         message:
-          err instanceof Error
-            ? err.message
-            : "Could not fetch or parse this calendar feed URL.",
+          err instanceof Error ? err.message : "Could not fetch or parse this calendar feed URL.",
       });
     }
 

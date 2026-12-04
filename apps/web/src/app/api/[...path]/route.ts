@@ -71,9 +71,7 @@ async function proxyToApi(
 
   // Forward every Set-Cookie header intact (critical for HttpOnly opinto_session)
   const setCookies =
-    typeof upstream.headers.getSetCookie === "function"
-      ? upstream.headers.getSetCookie()
-      : [];
+    typeof upstream.headers.getSetCookie === "function" ? upstream.headers.getSetCookie() : [];
   for (const cookie of setCookies) {
     responseHeaders.append("set-cookie", cookie);
   }

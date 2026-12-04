@@ -124,10 +124,7 @@ describe("apps/worker — syncCalendarFeed & diffTimetableChange", () => {
     expect(run2.eventsUpdated).toBe(1);
     expect(run2.conflictsIntroduced).toBe(1);
 
-    const runRows = await db
-      .select()
-      .from(feedSyncRuns)
-      .where(eq(feedSyncRuns.feedId, feed!.id));
+    const runRows = await db.select().from(feedSyncRuns).where(eq(feedSyncRuns.feedId, feed!.id));
     expect(runRows).toHaveLength(2);
     expect(runRows.every((r) => r.status === "success")).toBe(true);
 

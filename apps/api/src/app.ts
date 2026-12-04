@@ -33,9 +33,7 @@ export async function buildApp(options?: BuildAppOptions): Promise<FastifyInstan
   const ownedDb = options?.db ? null : createDb(createDbPool(config.databaseUrl));
   const db = options?.db ?? ownedDb!.db;
 
-  const ownedProducer = options?.enqueueFeedSync
-    ? null
-    : createFeedSyncProducer(config.redisUrl);
+  const ownedProducer = options?.enqueueFeedSync ? null : createFeedSyncProducer(config.redisUrl);
   const enqueueFeedSync: EnqueueFeedSyncFn =
     options?.enqueueFeedSync ?? ownedProducer!.enqueueFeedSync;
 

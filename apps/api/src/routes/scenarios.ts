@@ -142,7 +142,9 @@ export async function registerScenarioRoutes(app: FastifyInstance, deps: Scenari
         .returning();
 
       if (!created) {
-        return reply.code(500).send({ error: "InternalError", message: "Failed to create scenario." });
+        return reply
+          .code(500)
+          .send({ error: "InternalError", message: "Failed to create scenario." });
       }
 
       let selectionsToInsert: Array<{
@@ -274,10 +276,7 @@ export async function registerScenarioRoutes(app: FastifyInstance, deps: Scenari
         }
       }
 
-      await db
-        .update(scenarios)
-        .set({ updatedAt: new Date() })
-        .where(eq(scenarios.id, scenarioId));
+      await db.update(scenarios).set({ updatedAt: new Date() }).where(eq(scenarios.id, scenarioId));
 
       const updatedSelections = await db
         .select()
@@ -310,9 +309,7 @@ export async function registerScenarioRoutes(app: FastifyInstance, deps: Scenari
       await db
         .update(scenarios)
         .set({ isActive: false, updatedAt: new Date() })
-        .where(
-          and(eq(scenarios.semesterId, scenarioRow.semesterId), eq(scenarios.userId, userId)),
-        );
+        .where(and(eq(scenarios.semesterId, scenarioRow.semesterId), eq(scenarios.userId, userId)));
 
       const [activated] = await db
         .update(scenarios)

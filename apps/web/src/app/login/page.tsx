@@ -63,8 +63,8 @@ export default function LoginPage() {
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-white/75">
               Combine major, minor, and RIPA / Opin.fi cross-study timetables from Sisu, Peppi
-              Lukkarikone, TimeEdit, and Moodle. Spot overlaps, travel risks, and compare
-              test different exercise groups before you enrol.
+              Lukkarikone, TimeEdit, and Moodle. Spot overlaps, travel risks, and compare test
+              different exercise groups before you enrol.
             </p>
           </div>
 

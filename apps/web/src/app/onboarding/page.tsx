@@ -95,7 +95,9 @@ export default function OnboardingPage() {
     e.preventDefault();
     const normalizedUrl = feedUrl.trim().replace(/^webcal:\/\//i, "https://");
     if (!normalizedUrl || !/^https:\/\//i.test(normalizedUrl)) {
-      setError(`Enter a valid HTTPS ${platformLabel} or ${selectedInstitution.lmsPlatform} iCal feed URL.`);
+      setError(
+        `Enter a valid HTTPS ${platformLabel} or ${selectedInstitution.lmsPlatform} iCal feed URL.`,
+      );
       return;
     }
     setError(null);

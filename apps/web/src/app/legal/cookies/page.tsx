@@ -21,9 +21,7 @@ export default function CookiePolicyPage() {
       toc={TOC}
     >
       <section id="cookies-used" className="scroll-mt-8 space-y-3">
-        <h2 className="font-display text-xl font-semibold text-text-primary">
-          1. Cookies We Use
-        </h2>
+        <h2 className="font-display text-xl font-semibold text-text-primary">1. Cookies We Use</h2>
         <div className="overflow-x-auto rounded-[14px] border border-border-default">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border-default bg-subtle/60 text-text-secondary">

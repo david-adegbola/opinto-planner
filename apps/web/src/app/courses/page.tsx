@@ -590,7 +590,10 @@ function CourseEditorDrawer({
                   if (nextId) {
                     const inst = getInstitutionById(nextId);
                     if (inst?.campuses[0]) {
-                      setCampus(normalizeFinnishLocationKey(inst.campuses[0]) || inst.campuses[0].toLowerCase());
+                      setCampus(
+                        normalizeFinnishLocationKey(inst.campuses[0]) ||
+                          inst.campuses[0].toLowerCase(),
+                      );
                     }
                   }
                 }}
@@ -687,10 +690,7 @@ function CourseEditorDrawer({
             </div>
 
             <div>
-              <label
-                htmlFor="edit-course-coordinator"
-                className="mb-1 block text-xs font-semibold"
-              >
+              <label htmlFor="edit-course-coordinator" className="mb-1 block text-xs font-semibold">
                 Coordinator Email (optional)
               </label>
               <input
@@ -720,12 +720,7 @@ function CourseEditorDrawer({
             <button type="button" onClick={onClose} className="btn-secondary">
               Cancel
             </button>
-            <button
-              type="submit"
-              form="edit-course-form"
-              disabled={saving}
-              className="btn-primary"
-            >
+            <button type="submit" form="edit-course-form" disabled={saving} className="btn-primary">
               {saving ? "Saving…" : "Save Changes"}
             </button>
           </div>
@@ -779,12 +774,7 @@ function AddCourseModal({
         ects: Number(ects) || 5,
         role,
         institutionId: institutionId || null,
-        programmeName:
-          role === "major"
-            ? "Major"
-            : role === "minor"
-              ? "Minor"
-              : null,
+        programmeName: role === "major" ? "Major" : role === "minor" ? "Minor" : null,
         campus,
         periodTags: [period],
       });
@@ -949,7 +939,10 @@ function AddCourseModal({
                 if (nextId) {
                   const inst = getInstitutionById(nextId);
                   if (inst?.campuses[0]) {
-                    setCampus(normalizeFinnishLocationKey(inst.campuses[0]) || inst.campuses[0].toLowerCase());
+                    setCampus(
+                      normalizeFinnishLocationKey(inst.campuses[0]) ||
+                        inst.campuses[0].toLowerCase(),
+                    );
                   }
                 }
               }}

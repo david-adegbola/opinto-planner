@@ -178,11 +178,7 @@ function inferGroupNameAndSlot(
   const groupMatch = summary.match(/\b((?:group|ryhmä|lab\s*group|harj(?:oitus)?)\s*[A-Z0-9]+)\b/i);
   if (groupMatch?.[1]) {
     const slot =
-      activityType === "lab"
-        ? "lab"
-        : activityType === "workshop"
-          ? "exercise"
-          : activityType;
+      activityType === "lab" ? "lab" : activityType === "workshop" ? "exercise" : activityType;
     return {
       groupName: groupMatch[1].trim(),
       componentSlot: slot,
@@ -274,7 +270,8 @@ export function parseIcsContent(
     endDt: DateTime,
     externalUid: string,
   ) => {
-    const summary = String(comp.getFirstPropertyValue("summary") ?? "").trim() || "Untitled Session";
+    const summary =
+      String(comp.getFirstPropertyValue("summary") ?? "").trim() || "Untitled Session";
     const descriptionRaw = comp.getFirstPropertyValue("description");
     const description = typeof descriptionRaw === "string" ? descriptionRaw : null;
     const locationRaw = comp.getFirstPropertyValue("location");
@@ -283,8 +280,7 @@ export function parseIcsContent(
     const isCancelled = statusRaw === "CANCELLED";
 
     // Ensure strictly positive duration
-    const safeEndDt =
-      endDt.toMillis() > startDt.toMillis() ? endDt : startDt.plus({ minutes: 60 });
+    const safeEndDt = endDt.toMillis() > startDt.toMillis() ? endDt : startDt.plus({ minutes: 60 });
 
     const startIso = startDt.toUTC().toISO();
     const endIso = safeEndDt.toUTC().toISO();
@@ -407,11 +403,7 @@ export function parseIcsContent(
           break;
         }
 
-        if (
-          occMs >= windowStartMs &&
-          !exdateEpochs.has(occMs) &&
-          !overrideEpochs.has(occMs)
-        ) {
+        if (occMs >= windowStartMs && !exdateEpochs.has(occMs) && !overrideEpochs.has(occMs)) {
           const occEndDt = occStartDt.plus({ milliseconds: durationMs });
           emitInstance(comp, occStartDt, occEndDt, uid);
         }

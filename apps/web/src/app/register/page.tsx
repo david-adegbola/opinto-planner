@@ -159,8 +159,8 @@ export default function RegisterPage() {
               Create your account
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              Choose your Finnish university or UAS and home campus to personalise timetable
-              parsing and travel-time analysis.
+              Choose your Finnish university or UAS and home campus to personalise timetable parsing
+              and travel-time analysis.
             </p>
 
             {error && (

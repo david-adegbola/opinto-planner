@@ -89,10 +89,7 @@ export function LegalLayout({
         className="mx-auto max-w-6xl px-4 py-8 focus:outline-none sm:px-6 lg:px-8 lg:py-12"
       >
         {/* Legal Document Switcher Tabs */}
-        <nav
-          aria-label="Legal documents"
-          className="mb-8 flex flex-wrap items-center gap-2"
-        >
+        <nav aria-label="Legal documents" className="mb-8 flex flex-wrap items-center gap-2">
           {LEGAL_NAV.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;

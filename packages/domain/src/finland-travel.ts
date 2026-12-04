@@ -314,9 +314,6 @@ export function getFinnishTravelRequirement(
  * in Finland (0 for online or same building, 15 for same-campus different building,
  * 25-40 for intra-city / metro cross-campus, and inter-city matrix for different cities).
  */
-export function getFinnishTravelTimeMinutes(
-  from: SessionLocation,
-  to: SessionLocation,
-): number {
+export function getFinnishTravelTimeMinutes(from: SessionLocation, to: SessionLocation): number {
   return getFinnishTravelRequirement(from, to).requiredMinutes;
 }

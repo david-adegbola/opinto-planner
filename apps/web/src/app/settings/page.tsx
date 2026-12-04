@@ -321,8 +321,8 @@ function SettingsContent() {
               Home Institution &amp; Campus
             </h2>
             <p className="mt-1 text-xs text-text-secondary">
-              Switch between any of the 35 Finnish Research Universities &amp; UAS (AMK). Updates your
-              timetable parser defaults, `.ics` export instructions, and campus travel matrix.
+              Switch between any of the 35 Finnish Research Universities &amp; UAS (AMK). Updates
+              your timetable parser defaults, `.ics` export instructions, and campus travel matrix.
             </p>
           </div>
           <span className="whitespace-nowrap rounded-full border border-major-accent/25 bg-major-bg px-3 py-1 text-xs font-semibold text-major-accent">

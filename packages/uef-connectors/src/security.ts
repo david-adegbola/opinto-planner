@@ -99,11 +99,7 @@ function expandIpv6(rawIp: string): number[] | null {
   if (doubleColonParts.length === 1 && missing !== 0) return null;
   if (doubleColonParts.length === 2 && missing < 0) return null;
 
-  const groups = [
-    ...left,
-    ...Array.from({ length: Math.max(0, missing) }, () => "0"),
-    ...right,
-  ];
+  const groups = [...left, ...Array.from({ length: Math.max(0, missing) }, () => "0"), ...right];
   if (groups.length !== 8) return null;
 
   const parsed: number[] = [];
@@ -136,10 +132,7 @@ export function isPrivateOrReservedIp(rawIp: string): boolean {
     }
 
     // IPv4-mapped IPv6 ::ffff:0:0/96
-    if (
-      groups.slice(0, 5).every((g) => g === 0) &&
-      groups[5] === 0xffff
-    ) {
+    if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) {
       const hi = groups[6]!;
       const lo = groups[7]!;
       const v4 = `${(hi >>> 8) & 0xff}.${hi & 0xff}.${(lo >>> 8) & 0xff}.${lo & 0xff}`;
@@ -315,10 +308,16 @@ export async function fetchIcsSafely(
       clearTimeout(timer);
       const location = response.headers.get("location");
       if (!location) {
-        throw new FeedSecurityError("INVALID_REDIRECT", "Redirect response missing Location header.");
+        throw new FeedSecurityError(
+          "INVALID_REDIRECT",
+          "Redirect response missing Location header.",
+        );
       }
       if (redirectCount === maxRedirects) {
-        throw new FeedSecurityError("TOO_MANY_REDIRECTS", `Exceeded max redirects (${maxRedirects}).`);
+        throw new FeedSecurityError(
+          "TOO_MANY_REDIRECTS",
+          `Exceeded max redirects (${maxRedirects}).`,
+        );
       }
       currentUrl = new URL(location, validatedUrl).toString();
       continue;

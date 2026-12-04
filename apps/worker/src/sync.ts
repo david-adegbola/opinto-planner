@@ -24,11 +24,7 @@ import {
   type ScheduleEvaluationInput,
   type TimetableChangeReport,
 } from "@uef-planner/scheduling-engine";
-import {
-  decryptFeedUrl,
-  resolveAdapter,
-  type FetchIcsOptions,
-} from "@uef-planner/uef-connectors";
+import { decryptFeedUrl, resolveAdapter, type FetchIcsOptions } from "@uef-planner/uef-connectors";
 
 export function resolveWorkerEncryptionKey(rawKey?: string): string {
   const candidate = (rawKey ?? process.env["FEED_ENCRYPTION_KEY"] ?? "").trim();
@@ -154,10 +150,7 @@ async function loadSemesterSnapshot(
 
   const groupRows =
     courseIds.length > 0
-      ? await db
-          .select()
-          .from(teachingGroups)
-          .where(inArray(teachingGroups.courseId, courseIds))
+      ? await db.select().from(teachingGroups).where(inArray(teachingGroups.courseId, courseIds))
       : [];
 
   const sessionRows =
@@ -213,11 +206,7 @@ export async function syncCalendarFeed(
   feedId: string,
   options?: SyncCalendarFeedOptions,
 ): Promise<SyncCalendarFeedResult> {
-  const [feed] = await db
-    .select()
-    .from(calendarFeeds)
-    .where(eq(calendarFeeds.id, feedId))
-    .limit(1);
+  const [feed] = await db.select().from(calendarFeeds).where(eq(calendarFeeds.id, feedId)).limit(1);
 
   if (!feed) {
     throw new Error(`Calendar feed ${feedId} not found.`);
@@ -344,8 +333,7 @@ export async function syncCalendarFeed(
 
         const matchedGroup = existingGroups.find(
           (g) =>
-            g.componentSlot === parsedSession.componentSlot &&
-            g.name === parsedSession.groupName,
+            g.componentSlot === parsedSession.componentSlot && g.name === parsedSession.groupName,
         );
 
         if (matchedGroup) {
@@ -443,7 +431,11 @@ export async function syncCalendarFeed(
 
     // Mark previously synced sessions that disappeared from the feed as cancelled
     for (const existing of existingFeedSessions) {
-      if (existing.externalUid && !seenExternalUids.has(existing.externalUid) && !existing.isCancelled) {
+      if (
+        existing.externalUid &&
+        !seenExternalUids.has(existing.externalUid) &&
+        !existing.isCancelled
+      ) {
         await db
           .update(teachingSessions)
           .set({ isCancelled: true, lastSyncedAt: syncedAt })

@@ -276,7 +276,12 @@ export function FeedCourseReviewModal({
           </div>
 
           <div className="flex items-center justify-end gap-2">
-            <button type="button" onClick={onCancel} disabled={submitting} className="btn-secondary text-xs">
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={submitting}
+              className="btn-secondary text-xs"
+            >
               Cancel
             </button>
             <button

@@ -315,8 +315,8 @@ function ConflictsContent() {
                     Based on your timetable
                   </div>
                   <p className="mt-1 text-xs text-text-secondary">
-                    Verified facts from university timetables &amp; policies are strictly separated from
-                    unverified assumptions.
+                    Verified facts from university timetables &amp; policies are strictly separated
+                    from unverified assumptions.
                   </p>
                   <div className="mt-3 space-y-2">
                     {activeConflict.evidenceBasis.map((ev, i) => (

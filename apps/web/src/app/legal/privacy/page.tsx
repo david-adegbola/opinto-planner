@@ -20,16 +20,14 @@ export default function PrivacyPolicyPage() {
       toc={TOC}
     >
       <section id="what-we-store" className="scroll-mt-8 space-y-3">
-        <h2 className="font-display text-xl font-semibold text-text-primary">
-          1. What We Store
-        </h2>
+        <h2 className="font-display text-xl font-semibold text-text-primary">1. What We Store</h2>
         <p className="text-text-secondary">
           Opinto Planner only stores what is needed to run your timetable and conflict planner:
         </p>
         <ul className="list-disc space-y-2 pl-5 text-text-secondary">
           <li>
-            <strong className="text-text-primary">Your account basics:</strong> display name,
-            login email, selected Finnish institution, campus, and optional major/minor names.
+            <strong className="text-text-primary">Your account basics:</strong> display name, login
+            email, selected Finnish institution, campus, and optional major/minor names.
           </li>
           <li>
             <strong className="text-text-primary">Your schedule data:</strong> courses, teaching
@@ -54,8 +52,8 @@ export default function PrivacyPolicyPage() {
         <ul className="list-disc space-y-2 pl-5 text-text-secondary">
           <li>Passwords are hashed with Argon2id — plain passwords are never stored.</li>
           <li>
-            Saved <code>.ics</code> feed URLs are encrypted in the database (AES-256-GCM) and
-            masked in the app.
+            Saved <code>.ics</code> feed URLs are encrypted in the database (AES-256-GCM) and masked
+            in the app.
           </li>
           <li>Your schedules are strictly scoped to your own account.</li>
         </ul>
