@@ -203,12 +203,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-sidebar text-[#CBE0D2]">
               <OpintoMark className="h-4 w-4" />
             </div>
-            <span className="font-display text-base font-semibold text-text-primary">
-              Opinto Planner
+            <span className="truncate font-display text-base font-semibold text-text-primary">
+              <span className="sm:hidden">Opinto</span>
+              <span className="hidden sm:inline">Opinto Planner</span>
             </span>
           </Link>
-          <div className="flex items-center gap-1.5">
-            {isDemoActive && <DemoDataBadge compact />}
+          <div className="flex shrink-0 items-center gap-1.5">
             <Link
               href="/courses"
               aria-label="My Courses"
@@ -243,8 +243,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Settings aria-hidden="true" className="h-4 w-4" />
             </Link>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-default bg-surface text-text-secondary"
+            >
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+            </button>
           </div>
         </header>
+
+        {/* Mobile Demo Mode Ribbon (< 1024px) */}
+        {isDemoActive && (
+          <div className="flex items-center justify-between gap-2 border-b border-warning/25 bg-warning-bg/70 px-4 py-2 text-xs lg:hidden">
+            <DemoDataBadge compact />
+            <button
+              type="button"
+              onClick={() => void resetDemoMode()}
+              className="inline-flex items-center gap-1 rounded-lg border border-warning/35 bg-surface px-2.5 py-1 text-[11px] font-semibold text-warning"
+            >
+              <RotateCcw aria-hidden="true" className="h-3 w-3" />
+              Reset Demo
+            </button>
+          </div>
+        )}
 
         {/* Main Workspace Canvas */}
         <main
@@ -253,6 +277,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="mx-auto w-full max-w-[1260px] flex-1 px-4 pb-28 pt-5 focus:outline-none sm:px-6 lg:px-9 lg:pb-10 lg:pt-8"
         >
           {children}
+
+          {/* Mobile Footer (mirrors desktop sidebar legal/version & attribution links) */}
+          <footer className="mt-10 border-t border-border-default pt-5 text-center lg:hidden">
+            <LegalFooterLinks />
+            <p className="mt-2 text-[11px] text-text-secondary">
+              Developed by{" "}
+              <a
+                href="https://github.com/david-adegbola"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-text-primary underline decoration-border-default decoration-from-font underline-offset-4"
+              >
+                David Adegbola
+              </a>
+            </p>
+          </footer>
         </main>
       </div>
 

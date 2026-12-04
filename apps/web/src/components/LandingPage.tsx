@@ -36,21 +36,24 @@ export function LandingPage() {
 
       {/* Minimal Top Bar */}
       <header className="border-b border-border-default bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-sidebar text-[#CBE0D2]">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3.5 sm:gap-4 sm:px-6">
+          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-sidebar text-[#CBE0D2]">
               <OpintoMark className="h-5 w-5" />
             </div>
-            <span className="font-display text-lg font-semibold tracking-tight text-text-primary">
+            <span className="truncate font-display text-base font-semibold tracking-tight text-text-primary sm:text-lg">
               Opinto Planner
             </span>
           </Link>
 
-          <nav aria-label="Landing navigation" className="flex items-center gap-2 sm:gap-3">
-            <Link href="/login" className="btn-secondary px-3.5 py-2 text-xs">
+          <nav
+            aria-label="Landing navigation"
+            className="flex shrink-0 items-center gap-1.5 sm:gap-3"
+          >
+            <Link href="/login" className="btn-secondary px-3 py-1.5 text-xs sm:px-3.5 sm:py-2">
               Sign In
             </Link>
-            <Link href="/register" className="btn-primary px-3.5 py-2 text-xs">
+            <Link href="/register" className="btn-primary px-3 py-1.5 text-xs sm:px-3.5 sm:py-2">
               Get Started
             </Link>
           </nav>

@@ -113,7 +113,7 @@ export function FeedCourseReviewModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="feed-course-review-title"
-        className="bento-card-xl flex max-h-[88vh] w-full max-w-2xl flex-col bg-surface shadow-floating-nav focus:outline-none"
+        className="bento-card-xl flex max-h-[90dvh] w-full max-w-2xl flex-col bg-surface shadow-floating-nav focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

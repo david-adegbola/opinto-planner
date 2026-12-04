@@ -34,6 +34,12 @@
   height: 368px;
 }
 
+@media (max-width: 639px) {
+  .opinto-ss .ss-stage {
+    border-radius: 24px;
+  }
+}
+
 .opinto-ss__window .ss-window__body {
   background: var(--ss-surface);
 }

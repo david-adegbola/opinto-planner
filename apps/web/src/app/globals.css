@@ -177,11 +177,19 @@
     border: 1.5px solid var(--color-border-input);
     border-radius: 12px;
     padding: 0.625rem 0.875rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    /* 16px on mobile prevents iOS Safari auto-zoom on focus */
+    font-size: 1rem;
+    line-height: 1.375rem;
     transition:
       border-color 150ms ease,
       box-shadow 150ms ease;
+  }
+
+  @media (min-width: 640px) {
+    .input-field {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
   }
 
   .input-field:focus-visible {
