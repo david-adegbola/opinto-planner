@@ -3,8 +3,9 @@ FROM node:22-alpine
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV TZ="Europe/Helsinki"
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT="0"
 
-RUN apk add --no-cache tzdata libc6-compat && corepack enable && corepack prepare pnpm@9 --activate
+RUN apk add --no-cache tzdata libc6-compat && corepack enable && corepack prepare pnpm@9.15.4 --activate
 
 WORKDIR /app
 

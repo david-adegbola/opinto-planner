@@ -1,6 +1,8 @@
 node_modules/
+.pnpm-store/
 .next/
 dist/
+*.tsbuildinfo
 coverage/
 playwright-report/
 test-results/
