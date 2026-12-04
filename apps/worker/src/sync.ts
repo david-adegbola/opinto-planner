@@ -261,6 +261,21 @@ export async function syncCalendarFeed(
       fetchOptions: options?.fetchOptions,
     });
 
+    const selectedCodeSet =
+      Array.isArray(feed.selectedCourseCodes) && feed.selectedCourseCodes.length > 0
+        ? new Set(feed.selectedCourseCodes.map((code) => code.trim().toUpperCase()))
+        : null;
+
+    const filteredParsedCourses = selectedCodeSet
+      ? parsed.courses.filter((c) => selectedCodeSet.has(c.code.trim().toUpperCase()))
+      : parsed.courses;
+
+    const filteredParsedSessions = selectedCodeSet
+      ? parsed.sessions.filter(
+          (s) => s.courseCode && selectedCodeSet.has(s.courseCode.trim().toUpperCase()),
+        )
+      : parsed.sessions;
+
     const syncedAt = new Date();
 
     // Index existing courses by code
@@ -270,7 +285,7 @@ export async function syncCalendarFeed(
       .where(and(eq(courses.semesterId, feed.semesterId), eq(courses.userId, feed.userId)));
     const courseByCode = new Map(existingCourseRows.map((c) => [c.code, c]));
 
-    for (const c of parsed.courses) {
+    for (const c of filteredParsedCourses) {
       if (!courseByCode.has(c.code)) {
         const [inserted] = await db
           .insert(courses)
@@ -314,7 +329,7 @@ export async function syncCalendarFeed(
     let eventsUpdated = 0;
     let eventsCancelled = 0;
 
-    for (const parsedSession of parsed.sessions) {
+    for (const parsedSession of filteredParsedSessions) {
       const courseRow = courseByCode.get(parsedSession.courseCode);
       if (!courseRow) continue;
 

@@ -17,9 +17,10 @@ import {
   Upload,
 } from "lucide-react";
 import { OpintoMark } from "@/components/OpintoMark";
-import { api } from "@/lib/api";
+import { api, type FeedPreviewResult } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
 import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
+import { FeedCourseReviewModal } from "@/components/FeedCourseReviewModal";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -41,6 +42,11 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [chosenPath, setChosenPath] = useState<"feed" | "demo" | "manual" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [feedPreview, setFeedPreview] = useState<{
+    normalizedUrl: string;
+    label: string;
+    result: FeedPreviewResult;
+  } | null>(null);
 
   const campusOptions = useMemo(() => {
     const opts = selectedInstitution.campuses.map((label) => ({
@@ -95,6 +101,34 @@ export default function OnboardingPage() {
     setError(null);
     setBusy(true);
     try {
+      const preview = await api.previewFeedUrl({
+        url: normalizedUrl,
+        institutionId: selectedInstitution.id,
+        provider: selectedInstitution.defaultFeedProvider,
+      });
+
+      if (preview.courses.length === 0) {
+        setError("No courses or sessions were found in this calendar feed URL.");
+        return;
+      }
+
+      setFeedPreview({
+        normalizedUrl,
+        label: feedLabel.trim() || `${selectedInstitution.shortName} ${platformLabel} Feed`,
+        result: preview,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load feed URL for review.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirmFeedSelection(selectedCourseCodes: string[]) {
+    if (!feedPreview) return;
+    setError(null);
+    setBusy(true);
+    try {
       let targetSemesterId = activeSemester?.id;
       if (!targetSemesterId) {
         const createdSem = await api.createSemester({
@@ -110,10 +144,12 @@ export default function OnboardingPage() {
       await api.createFeed({
         semesterId: targetSemesterId,
         institutionId: selectedInstitution.id,
-        provider: selectedInstitution.defaultFeedProvider,
-        label: feedLabel.trim() || `${selectedInstitution.shortName} ${platformLabel} Feed`,
-        url: normalizedUrl,
+        provider: feedPreview.result.provider,
+        label: feedPreview.label,
+        url: feedPreview.normalizedUrl,
+        selectedCourseCodes,
       });
+      setFeedPreview(null);
       await refreshAll();
       setChosenPath("feed");
       setStep(3);
@@ -357,8 +393,8 @@ export default function OnboardingPage() {
               </div>
               <div className="mt-3 flex justify-end">
                 <button type="submit" disabled={busy || !feedUrl.trim()} className="btn-secondary">
-                  <CalendarPlus className="h-4 w-4" />
-                  Connect Feed
+                  <CalendarPlus aria-hidden="true" className="h-4 w-4" />
+                  {busy ? "Loading Courses…" : "Review & Connect Feed"}
                 </button>
               </div>
             </form>
@@ -412,6 +448,17 @@ export default function OnboardingPage() {
           </div>
         )}
       </div>
+
+      <FeedCourseReviewModal
+        open={Boolean(feedPreview)}
+        feedLabel={feedPreview?.label ?? ""}
+        courses={feedPreview?.result.courses ?? []}
+        totalSessionsCount={feedPreview?.result.sessionsCount ?? 0}
+        warnings={feedPreview?.result.warnings ?? []}
+        submitting={busy}
+        onCancel={() => setFeedPreview(null)}
+        onConfirm={(codes) => void handleConfirmFeedSelection(codes)}
+      />
     </main>
   );
 }

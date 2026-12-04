@@ -27,7 +27,8 @@ import { DemoDataBadge } from "@/components/Badges";
 import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
 import { AccountSecuritySection } from "@/components/AccountSecuritySection";
 import { AboutVersionSection } from "@/components/AboutVersionSection";
-import { api, type ImportIcsPreviewResult } from "@/lib/api";
+import { FeedCourseReviewModal } from "@/components/FeedCourseReviewModal";
+import { api, type FeedPreviewResult, type ImportIcsPreviewResult } from "@/lib/api";
 import { formatRelativeTime, formatShortDate, formatTimeRange } from "@/lib/format";
 
 export default function SettingsPage() {
@@ -89,6 +90,11 @@ function SettingsContent() {
   const [addingFeed, setAddingFeed] = useState(false);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [feedError, setFeedError] = useState<string | null>(null);
+  const [feedPreview, setFeedPreview] = useState<{
+    normalizedUrl: string;
+    label: string;
+    result: FeedPreviewResult;
+  } | null>(null);
 
   useEffect(() => {
     setProvider(selectedInstitution.defaultFeedProvider);
@@ -135,20 +141,56 @@ function SettingsContent() {
   async function handleAddFeed(e: React.FormEvent) {
     e.preventDefault();
     if (!activeSemester || !url.trim()) return;
+    const normalizedUrl = url.trim().replace(/^webcal:\/\//i, "https://");
+    if (!/^https:\/\//i.test(normalizedUrl)) {
+      setFeedError("Enter a valid HTTPS calendar feed URL.");
+      return;
+    }
+    setFeedError(null);
+    setAddingFeed(true);
+    try {
+      const preview = await api.previewFeedUrl({
+        url: normalizedUrl,
+        institutionId: selectedInstitution.id,
+        provider,
+      });
+      if (preview.courses.length === 0) {
+        setFeedError("No courses or sessions were found in this calendar feed URL.");
+        return;
+      }
+      setFeedPreview({
+        normalizedUrl,
+        label: label.trim() || `${selectedInstitution.shortName} Calendar Feed`,
+        result: preview,
+      });
+    } catch (err) {
+      setFeedError(err instanceof Error ? err.message : "Could not load feed URL for review.");
+    } finally {
+      setAddingFeed(false);
+    }
+  }
+
+  async function handleConfirmAddFeed(selectedCourseCodes: string[]) {
+    if (!activeSemester || !feedPreview) return;
     setFeedError(null);
     setAddingFeed(true);
     try {
       await api.createFeed({
         semesterId: activeSemester.id,
         institutionId: selectedInstitution.id,
-        provider,
-        label: label.trim() || `${selectedInstitution.shortName} Calendar Feed`,
-        url: url.trim(),
+        provider: feedPreview.result.provider,
+        label: feedPreview.label,
+        url: feedPreview.normalizedUrl,
+        selectedCourseCodes,
       });
+      setFeedPreview(null);
       setLabel("");
       setUrl("");
       await refreshAll();
-      pushToast("success", "Calendar feed connected securely (URL encrypted at rest).");
+      pushToast(
+        "success",
+        `Calendar feed connected (${selectedCourseCodes.length} selected ${selectedCourseCodes.length === 1 ? "course" : "courses"} syncing).`,
+      );
     } catch (err) {
       setFeedError(err instanceof Error ? err.message : "Could not add feed URL.");
     } finally {
@@ -483,7 +525,7 @@ function SettingsContent() {
             />
             <div className="flex justify-end">
               <button type="submit" disabled={addingFeed} className="btn-primary">
-                {addingFeed ? "Connecting…" : "Connect Feed"}
+                {addingFeed ? "Loading Courses…" : "Review & Connect Feed"}
               </button>
             </div>
           </form>
@@ -642,6 +684,17 @@ function SettingsContent() {
 
       {/* 6. About & Application Version */}
       <AboutVersionSection />
+
+      <FeedCourseReviewModal
+        open={Boolean(feedPreview)}
+        feedLabel={feedPreview?.label ?? ""}
+        courses={feedPreview?.result.courses ?? []}
+        totalSessionsCount={feedPreview?.result.sessionsCount ?? 0}
+        warnings={feedPreview?.result.warnings ?? []}
+        submitting={addingFeed}
+        onCancel={() => setFeedPreview(null)}
+        onConfirm={(codes) => void handleConfirmAddFeed(codes)}
+      />
     </div>
   );
 }

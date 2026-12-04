@@ -43,7 +43,14 @@ const CreateFeedBodySchema = z.object({
   provider: CalendarFeedProviderSchema.optional().default("uef_lukkarikone"),
   label: z.string().min(1).max(120),
   url: z.string().url().max(2048),
+  selectedCourseCodes: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
   pollIntervalMinutes: z.number().int().min(15).max(1440).optional().default(60),
+});
+
+const PreviewFeedUrlBodySchema = z.object({
+  url: z.string().url().max(2048),
+  institutionId: OptionalInstitutionIdSchema,
+  provider: CalendarFeedProviderSchema.optional(),
 });
 
 const FeedIdParamsSchema = z.object({
@@ -56,6 +63,7 @@ const ImportIcsBodySchema = z.object({
   icsContent: z.string().min(10).max(5 * 1024 * 1024),
   provider: CalendarFeedProviderSchema.optional().default("uef_lukkarikone"),
   dryRun: z.boolean().optional().default(false),
+  selectedCourseCodes: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
 });
 
 export interface FeedRoutesDeps {
@@ -79,6 +87,94 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
 
     return {
       feeds: rows.map((row) => mapFeedRowMasked(row, config.feedEncryptionKeyHex)),
+    };
+  });
+
+  app.post("/api/feeds/preview-url", { preHandler: requireAuth }, async (request, reply) => {
+    const body = PreviewFeedUrlBodySchema.parse(request.body);
+
+    try {
+      await validateFeedUrl(body.url, { lookup: dnsLookup });
+    } catch (err) {
+      if (err instanceof FeedSecurityError) {
+        return reply.code(400).send({ error: err.code, message: err.message });
+      }
+      throw err;
+    }
+
+    const detectedInst = detectInstitutionFromUrl(body.url);
+    const effectiveInstitutionId = body.institutionId ?? detectedInst?.id ?? undefined;
+    const effectiveProvider =
+      body.provider ?? detectedInst?.defaultFeedProvider ?? "generic_ics";
+
+    const adapter = resolveAdapter({
+      institutionId: effectiveInstitutionId,
+      provider: effectiveProvider,
+      url: body.url,
+    });
+
+    let parsed;
+    try {
+      parsed = await adapter.fetchAndParse({
+        url: body.url,
+        institutionId: effectiveInstitutionId,
+        provider: effectiveProvider,
+        sourceType: "ics_import",
+        sourceRef: `preview:${effectiveProvider}`,
+        fetchOptions: dnsLookup ? { lookup: dnsLookup } : undefined,
+      });
+    } catch (err) {
+      if (err instanceof FeedSecurityError) {
+        return reply.code(400).send({ error: err.code, message: err.message });
+      }
+      return reply.code(400).send({
+        error: "FeedPreviewFailed",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Could not fetch or parse this calendar feed URL.",
+      });
+    }
+
+    const sessionMetaByCode = new Map<
+      string,
+      { count: number; firstAt: string | null; lastAt: string | null }
+    >();
+    for (const s of parsed.sessions) {
+      const codeKey = s.courseCode.trim().toUpperCase();
+      const prev = sessionMetaByCode.get(codeKey) ?? {
+        count: 0,
+        firstAt: null,
+        lastAt: null,
+      };
+      prev.count += 1;
+      if (!prev.firstAt || s.startAt < prev.firstAt) prev.firstAt = s.startAt;
+      if (!prev.lastAt || s.endAt > prev.lastAt) prev.lastAt = s.endAt;
+      sessionMetaByCode.set(codeKey, prev);
+    }
+
+    const previewCourses = parsed.courses
+      .map((c) => {
+        const meta = sessionMetaByCode.get(c.code.trim().toUpperCase());
+        return {
+          code: c.code,
+          title: c.title,
+          campus: c.campus,
+          sessionsCount: meta?.count ?? 0,
+          estimatedEcts: 5,
+          firstSessionAt: meta?.firstAt ?? null,
+          lastSessionAt: meta?.lastAt ?? null,
+        };
+      })
+      .sort((a, b) => b.sessionsCount - a.sessionsCount || a.code.localeCompare(b.code));
+
+    return {
+      detectedInstitutionId: detectedInst?.id ?? null,
+      provider: effectiveProvider,
+      coursesCount: previewCourses.length,
+      sessionsCount: parsed.sessions.length,
+      courses: previewCourses,
+      warnings: parsed.warnings,
     };
   });
 
@@ -109,6 +205,11 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
     const resolvedInstitutionId =
       body.institutionId ?? detectInstitutionFromUrl(body.url)?.id ?? null;
 
+    const normalizedSelectedCodes =
+      body.selectedCourseCodes && body.selectedCourseCodes.length > 0
+        ? Array.from(new Set(body.selectedCourseCodes.map((c) => c.trim())))
+        : null;
+
     const [created] = await db
       .insert(calendarFeeds)
       .values({
@@ -118,6 +219,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
         provider: body.provider,
         label: body.label.trim(),
         urlEncrypted,
+        selectedCourseCodes: normalizedSelectedCodes,
         pollIntervalMinutes: body.pollIntervalMinutes,
         status: "active",
       })
@@ -233,6 +335,21 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
       };
     }
 
+    const selectedCodeSet =
+      body.selectedCourseCodes && body.selectedCourseCodes.length > 0
+        ? new Set(body.selectedCourseCodes.map((c) => c.trim().toUpperCase()))
+        : null;
+
+    const filteredCourses = selectedCodeSet
+      ? parsed.courses.filter((c) => selectedCodeSet.has(c.code.trim().toUpperCase()))
+      : parsed.courses;
+
+    const filteredSessions = selectedCodeSet
+      ? parsed.sessions.filter(
+          (s) => s.courseCode && selectedCodeSet.has(s.courseCode.trim().toUpperCase()),
+        )
+      : parsed.sessions;
+
     const syncedAt = new Date();
     const existingCourses = await db
       .select()
@@ -242,7 +359,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
     const courseByCode = new Map(existingCourses.map((c) => [c.code, c]));
     let coursesCreated = 0;
 
-    for (const c of parsed.courses) {
+    for (const c of filteredCourses) {
       if (!courseByCode.has(c.code)) {
         const [inserted] = await db
           .insert(courses)
@@ -285,7 +402,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
     const groupCache = new Map<string, string>();
     let sessionsImported = 0;
 
-    for (const s of parsed.sessions) {
+    for (const s of filteredSessions) {
       const courseRow = courseByCode.get(s.courseCode);
       if (!courseRow) continue;
 

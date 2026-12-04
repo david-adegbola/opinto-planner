@@ -222,11 +222,35 @@ export interface UpdateCoursePayload {
   remoteSource?: SourceType;
 }
 
+export interface FeedPreviewCourse {
+  code: string;
+  title: string;
+  campus: Campus;
+  sessionsCount: number;
+  estimatedEcts: number;
+  firstSessionAt: string | null;
+  lastSessionAt: string | null;
+}
+
+export interface FeedPreviewResult {
+  detectedInstitutionId: string | null;
+  provider: CalendarFeedProvider;
+  coursesCount: number;
+  sessionsCount: number;
+  courses: FeedPreviewCourse[];
+  warnings: string[];
+}
+
 export interface ImportIcsPreviewResult {
   dryRun?: boolean;
-  eventsFound: number;
+  eventsFound?: number;
+  coursesCount?: number;
+  sessionsCount?: number;
   coursesCreated?: number;
   sessionsCreated?: number;
+  courses?: Array<{ code: string; title: string; campus: Campus }>;
+  sessions?: Array<{ courseCode: string; startAt: string; endAt: string }>;
+  warnings?: string[];
   previewEvents?: Array<{
     summary: string;
     startAt: string;
@@ -498,12 +522,24 @@ export const api = {
     return Array.isArray(res) ? res : res.feeds;
   },
 
+  async previewFeedUrl(payload: {
+    url: string;
+    institutionId?: string | null;
+    provider?: CalendarFeedProvider;
+  }): Promise<FeedPreviewResult> {
+    return request<FeedPreviewResult>("/api/feeds/preview-url", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
   async createFeed(payload: {
     semesterId: string;
     institutionId?: string | null;
     provider: CalendarFeedProvider;
     label: string;
     url: string;
+    selectedCourseCodes?: string[];
     pollIntervalMinutes?: number;
   }): Promise<CalendarFeedDto> {
     const res = await request<{ feed: CalendarFeedDto } | CalendarFeedDto>("/api/feeds", {
@@ -531,6 +567,7 @@ export const api = {
     icsContent: string;
     label?: string;
     dryRun?: boolean;
+    selectedCourseCodes?: string[];
   }): Promise<ImportIcsPreviewResult> {
     return request<ImportIcsPreviewResult>("/api/feeds/import-ics", {
       method: "POST",

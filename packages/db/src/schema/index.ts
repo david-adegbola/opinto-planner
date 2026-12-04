@@ -273,6 +273,7 @@ export const calendarFeeds = pgTable(
     provider: text("provider").$type<CalendarFeedProvider>().notNull(),
     label: text("label").notNull(),
     urlEncrypted: text("url_encrypted").notNull(),
+    selectedCourseCodes: text("selected_course_codes").array(),
     pollIntervalMinutes: integer("poll_interval_minutes").notNull().default(60),
     status: calendarFeedStatusEnum("status").notNull().default("active"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
