@@ -11,11 +11,12 @@ import {
   teachingSessions,
   type Database,
 } from "@uef-planner/db";
-import { CalendarFeedProviderSchema } from "@uef-planner/domain";
+import { CalendarFeedProviderSchema, getInstitutionById } from "@uef-planner/domain";
 import {
   FeedSecurityError,
+  detectInstitutionFromUrl,
   encryptFeedUrl,
-  parseIcsContent,
+  resolveAdapter,
   validateFeedUrl,
   type DnsLookupFn,
 } from "@uef-planner/uef-connectors";
@@ -24,8 +25,21 @@ import type { ApiConfig } from "../config.js";
 import { mapFeedRowMasked } from "../mappers.js";
 import type { EnqueueFeedSyncFn } from "../queue.js";
 
+const OptionalInstitutionIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .transform((v) => v.toLowerCase())
+  .refine((id) => Boolean(getInstitutionById(id)), {
+    message: "Unknown Finnish higher education institution ID.",
+  })
+  .nullable()
+  .optional();
+
 const CreateFeedBodySchema = z.object({
   semesterId: z.string().uuid(),
+  institutionId: OptionalInstitutionIdSchema,
   provider: CalendarFeedProviderSchema.optional().default("uef_lukkarikone"),
   label: z.string().min(1).max(120),
   url: z.string().url().max(2048),
@@ -38,6 +52,7 @@ const FeedIdParamsSchema = z.object({
 
 const ImportIcsBodySchema = z.object({
   semesterId: z.string().uuid(),
+  institutionId: OptionalInstitutionIdSchema,
   icsContent: z.string().min(10).max(5 * 1024 * 1024),
   provider: CalendarFeedProviderSchema.optional().default("uef_lukkarikone"),
   dryRun: z.boolean().optional().default(false),
@@ -91,12 +106,15 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
     }
 
     const urlEncrypted = encryptFeedUrl(body.url, config.feedEncryptionKeyHex);
+    const resolvedInstitutionId =
+      body.institutionId ?? detectInstitutionFromUrl(body.url)?.id ?? null;
 
     const [created] = await db
       .insert(calendarFeeds)
       .values({
         userId,
         semesterId: body.semesterId,
+        institutionId: resolvedInstitutionId,
         provider: body.provider,
         label: body.label.trim(),
         urlEncrypted,
@@ -174,7 +192,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
     const body = ImportIcsBodySchema.parse(request.body);
 
     const [semesterRow] = await db
-      .select({ id: semesters.id })
+      .select({ id: semesters.id, institutionId: semesters.institutionId })
       .from(semesters)
       .where(and(eq(semesters.id, body.semesterId), eq(semesters.userId, userId)))
       .limit(1);
@@ -183,9 +201,16 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
       return reply.code(404).send({ error: "NotFound", message: "Semester not found." });
     }
 
+    const effectiveInstitutionId = body.institutionId ?? semesterRow.institutionId ?? undefined;
+    const adapter = resolveAdapter({
+      institutionId: effectiveInstitutionId,
+      provider: body.provider,
+    });
+
     let parsed;
     try {
-      parsed = parseIcsContent(body.icsContent, {
+      parsed = adapter.parseIcs(body.icsContent, {
+        institutionId: effectiveInstitutionId,
         provider: body.provider,
         sourceType: "ics_import",
         sourceRef: `ics-upload:${body.provider}`,
@@ -228,6 +253,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
             title: c.title,
             ects: "5.0",
             role: "elective",
+            institutionId: body.institutionId ?? null,
             campus: c.campus,
             sourceType: "ics_import",
             sourceRef: c.sourceRef,

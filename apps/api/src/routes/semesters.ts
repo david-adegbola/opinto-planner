@@ -12,7 +12,7 @@ import {
   teachingSessions,
   type Database,
 } from "@uef-planner/db";
-import { AcademicTermSchema, PeriodDefinitionSchema } from "@uef-planner/domain";
+import { AcademicTermSchema, PeriodDefinitionSchema, getInstitutionById } from "@uef-planner/domain";
 import { evaluateScenario } from "@uef-planner/scheduling-engine";
 import { createRequireAuth } from "../auth.js";
 import type { ApiConfig } from "../config.js";
@@ -30,6 +30,16 @@ const CreateSemesterBodySchema = z.object({
   name: z.string().min(1).max(120),
   academicYear: z.string().min(4).max(32),
   term: AcademicTermSchema,
+  institutionId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .transform((v) => v.toLowerCase())
+    .refine((id) => Boolean(getInstitutionById(id)), {
+      message: "Unknown Finnish higher education institution ID.",
+    })
+    .optional(),
   targetEcts: z.number().positive().max(120).optional().default(30),
   periods: z.array(PeriodDefinitionSchema).optional().default([]),
   isActive: z.boolean().optional().default(true),
@@ -74,6 +84,7 @@ export async function registerSemesterRoutes(app: FastifyInstance, deps: Semeste
         name: body.name.trim(),
         academicYear: body.academicYear.trim(),
         term: body.term,
+        institutionId: body.institutionId ?? request.authUser!.homeInstitutionId ?? "uef",
         targetEcts: body.targetEcts.toFixed(1),
         periodsJson: body.periods,
         isActive: body.isActive,

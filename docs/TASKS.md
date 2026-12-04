@@ -43,3 +43,11 @@
 - [x] Run containerised Playwright E2E test suite
 - [x] Perform reviewer-mode security, accessibility, and design-parity audit
 - [x] Verify production Docker builds and update `docs/STATUS.md`
+
+## Phase 6: National Finnish Higher Education Expansion (ADR-008)
+- [x] Research all 35 Finnish Universities (13) & UAS (22) systems (Sisu, Peppi/Lukkarikone, TimeEdit, Moodle, RIPA/Opin.fi) in `docs/FINLAND_HEI_RESEARCH.md`
+- [x] Build 35-institution registry & national Finnish city/metro travel-time engine in `packages/domain`
+- [x] Add `0001_finnish_institutions.sql` migration in `packages/db` (`home_institution_id`, per-course `institution_id` for RIPA cross-study)
+- [x] Implement modular connector adapters (`PeppiLukkarikoneAdapter`, `SisuCalendarAdapter`, `TimeEditAdapter`, `MoodleIcsAdapter`, `GenericIcsAdapter`) + URL auto-detection in `packages/uef-connectors`
+- [x] Add `GET /api/institutions`, `PATCH /api/auth/profile`, and cross-institutional course/feed support in `apps/api` & `apps/worker`
+- [x] Rebrand `apps/web` to **Opinto Planner** with searchable 35-institution picker, dynamic `.ics` guides, and `Cross-Study` badges + Playwright E2E test

@@ -2,17 +2,21 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import type {
-  AttendancePolicy,
-  AvailabilityFlag,
-  Campus,
-  Course,
-  CourseRole,
-  UefPeriodId,
+import {
+  FINNISH_INSTITUTIONS,
+  getInstitutionById,
+  normalizeFinnishLocationKey,
+  type AttendancePolicy,
+  type AvailabilityFlag,
+  type Campus,
+  type Course,
+  type CourseRole,
+  type UefPeriodId,
 } from "@uef-planner/domain";
 import {
   AlertTriangle,
   BookOpen,
+  Building2,
   CheckCircle2,
   Edit3,
   HelpCircle,
@@ -37,7 +41,8 @@ export default function CoursesPage() {
 }
 
 function CoursesContent() {
-  const { activeSemester, overview, isDemoActive, refreshAll, pushToast } = usePlanner();
+  const { user, activeSemester, overview, isDemoActive, refreshAll, pushToast } = usePlanner();
+  const homeInstitutionId = activeSemester?.institutionId ?? user?.homeInstitutionId ?? "uef";
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<CourseFilter>("all");
@@ -158,7 +163,7 @@ function CoursesContent() {
           <BookOpen className="mx-auto h-8 w-8 text-text-secondary" />
           <p className="mt-3 font-semibold text-text-primary">No matching courses found</p>
           <p className="mt-1 text-xs text-text-secondary">
-            Try clearing your filter or add a new UEF course.
+            Try clearing your filter or add a new course.
           </p>
         </div>
       ) : (
@@ -167,6 +172,12 @@ function CoursesContent() {
             const cConflicts = conflictsByCourse.get(course.id) ?? 0;
             const cGroups = groupsByCourse.get(course.id) ?? [];
             const cSessions = sessionCountByCourse.get(course.id) ?? 0;
+            const hostInstitution = course.institutionId
+              ? getInstitutionById(course.institutionId)
+              : undefined;
+            const isCrossStudy = Boolean(
+              hostInstitution && hostInstitution.id !== homeInstitutionId,
+            );
 
             return (
               <article
@@ -190,6 +201,12 @@ function CoursesContent() {
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <ProvenanceBadge sourceType={course.sourceType} />
+                    {isCrossStudy && hostInstitution && (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-minor-accent/30 bg-minor-bg px-2.5 py-0.5 text-[11px] font-semibold text-minor-accent">
+                        <Building2 className="h-3 w-3 shrink-0" />
+                        Cross-Study · {hostInstitution.shortName}
+                      </span>
+                    )}
                     {course.periodTags.map((p) => (
                       <span
                         key={p}
@@ -278,6 +295,7 @@ function CoursesContent() {
       {editingCourse && (
         <CourseEditorDrawer
           course={editingCourse}
+          homeInstitutionId={homeInstitutionId}
           onClose={() => setEditingCourse(null)}
           onSaved={async () => {
             setEditingCourse(null);
@@ -296,6 +314,8 @@ function CoursesContent() {
       {showAddModal && activeSemester && (
         <AddCourseModal
           semesterId={activeSemester.id}
+          homeInstitutionId={homeInstitutionId}
+          defaultCampus={user?.homeCampus ?? "joensuu"}
           onClose={() => setShowAddModal(false)}
           onCreated={async () => {
             setShowAddModal(false);
@@ -334,13 +354,48 @@ function PolicyCell({
   );
 }
 
+function buildCampusOptionsForInstitution(institutionId: string, currentCampus?: string) {
+  const inst = getInstitutionById(institutionId);
+  const seen = new Set<string>();
+  const options: Array<{ value: string; label: string }> = [];
+
+  for (const label of inst?.campuses ?? ["Joensuu", "Kuopio"]) {
+    const value = normalizeFinnishLocationKey(label) || label.toLowerCase();
+    if (!seen.has(value)) {
+      seen.add(value);
+      options.push({ value, label });
+    }
+  }
+  for (const extra of [
+    { value: "online", label: "Online" },
+    { value: "hybrid", label: "Hybrid" },
+  ]) {
+    if (!seen.has(extra.value)) {
+      seen.add(extra.value);
+      options.push(extra);
+    }
+  }
+  if (currentCampus && !seen.has(currentCampus)) {
+    options.unshift({
+      value: currentCampus,
+      label: currentCampus.charAt(0).toUpperCase() + currentCampus.slice(1),
+    });
+  }
+  return options;
+}
+
+const UNIVERSITIES = FINNISH_INSTITUTIONS.filter((i) => i.sector === "university");
+const UAS_INSTITUTIONS = FINNISH_INSTITUTIONS.filter((i) => i.sector === "uas");
+
 function CourseEditorDrawer({
   course,
+  homeInstitutionId,
   onClose,
   onSaved,
   onDeleted,
 }: {
   course: Course;
+  homeInstitutionId: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
   onDeleted: () => Promise<void>;
@@ -348,6 +403,7 @@ function CourseEditorDrawer({
   const [title, setTitle] = useState(course.title);
   const [ects, setEcts] = useState(String(course.ects));
   const [role, setRole] = useState<CourseRole>(course.role);
+  const [institutionId, setInstitutionId] = useState<string>(course.institutionId ?? "");
   const [campus, setCampus] = useState<Campus>(course.campus);
   const [attendancePolicy, setAttendancePolicy] = useState<AttendancePolicy>(
     course.attendancePolicy,
@@ -370,6 +426,7 @@ function CourseEditorDrawer({
         title: title.trim(),
         ects: Number(ects) || course.ects,
         role,
+        institutionId: institutionId || null,
         campus,
         coordinatorEmail: coordinatorEmail.trim() || null,
         attendancePolicy,
@@ -470,12 +527,53 @@ function CourseEditorDrawer({
                   onChange={(e) => setCampus(e.target.value as Campus)}
                   className="input-field"
                 >
-                  <option value="joensuu">Joensuu</option>
-                  <option value="kuopio">Kuopio</option>
-                  <option value="online">Online</option>
-                  <option value="hybrid">Hybrid</option>
+                  {buildCampusOptionsForInstitution(institutionId || homeInstitutionId, campus).map(
+                    (opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ),
+                  )}
                 </select>
               </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold">
+                Host Institution (RIPA / Cross-Study)
+              </label>
+              <select
+                value={institutionId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setInstitutionId(nextId);
+                  if (nextId) {
+                    const inst = getInstitutionById(nextId);
+                    if (inst?.campuses[0]) {
+                      setCampus(normalizeFinnishLocationKey(inst.campuses[0]) || inst.campuses[0].toLowerCase());
+                    }
+                  }
+                }}
+                className="input-field"
+              >
+                <option value="">
+                  Home Institution ({getInstitutionById(homeInstitutionId)?.shortName ?? "Default"})
+                </option>
+                <optgroup label="Finnish Universities (13)">
+                  {UNIVERSITIES.map((inst) => (
+                    <option key={inst.id} value={inst.id}>
+                      {inst.nameEn} ({inst.shortName})
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Universities of Applied Sciences / AMK (22)">
+                  {UAS_INSTITUTIONS.map((inst) => (
+                    <option key={inst.id} value={inst.id}>
+                      {inst.nameEn} ({inst.shortName})
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
             </div>
 
             <div className="rounded-[14px] border border-border-default bg-subtle/50 p-4">
@@ -577,10 +675,14 @@ function CourseEditorDrawer({
 
 function AddCourseModal({
   semesterId,
+  homeInstitutionId,
+  defaultCampus,
   onClose,
   onCreated,
 }: {
   semesterId: string;
+  homeInstitutionId: string;
+  defaultCampus: Campus;
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
@@ -588,10 +690,16 @@ function AddCourseModal({
   const [title, setTitle] = useState("");
   const [ects, setEcts] = useState("5");
   const [role, setRole] = useState<CourseRole>("minor");
-  const [campus, setCampus] = useState<Campus>("joensuu");
+  const [institutionId, setInstitutionId] = useState<string>("");
+  const [campus, setCampus] = useState<Campus>(defaultCampus);
   const [period, setPeriod] = useState<UefPeriodId>("P1");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const campusOptions = useMemo(
+    () => buildCampusOptionsForInstitution(institutionId || homeInstitutionId, campus),
+    [institutionId, homeInstitutionId, campus],
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -607,7 +715,13 @@ function AddCourseModal({
         title: title.trim(),
         ects: Number(ects) || 5,
         role,
-        programmeName: role === "major" ? "Sustainable Forest Bioeconomy" : role === "minor" ? "Data Science" : null,
+        institutionId: institutionId || null,
+        programmeName:
+          role === "major"
+            ? "Major"
+            : role === "minor"
+              ? "Minor"
+              : null,
         campus,
         periodTags: [period],
       });
@@ -623,7 +737,7 @@ function AddCourseModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
       <div className="bento-card-xl w-full max-w-lg p-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-semibold text-text-primary">Add UEF Course</h2>
+          <h2 className="font-display text-xl font-semibold text-text-primary">Add Course</h2>
           <button
             type="button"
             onClick={onClose}
@@ -710,12 +824,51 @@ function AddCourseModal({
                 onChange={(e) => setCampus(e.target.value as Campus)}
                 className="input-field"
               >
-                <option value="joensuu">Joensuu</option>
-                <option value="kuopio">Kuopio</option>
-                <option value="online">Online</option>
-                <option value="hybrid">Hybrid</option>
+                {campusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold">
+              Host Institution (RIPA / Cross-Study, optional)
+            </label>
+            <select
+              value={institutionId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setInstitutionId(nextId);
+                if (nextId) {
+                  const inst = getInstitutionById(nextId);
+                  if (inst?.campuses[0]) {
+                    setCampus(normalizeFinnishLocationKey(inst.campuses[0]) || inst.campuses[0].toLowerCase());
+                  }
+                }
+              }}
+              className="input-field"
+            >
+              <option value="">
+                Home Institution ({getInstitutionById(homeInstitutionId)?.shortName ?? "Default"})
+              </option>
+              <optgroup label="Finnish Universities (13)">
+                {UNIVERSITIES.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.nameEn} ({inst.shortName})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Universities of Applied Sciences / AMK (22)">
+                {UAS_INSTITUTIONS.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.nameEn} ({inst.shortName})
+                  </option>
+                ))}
+              </optgroup>
+            </select>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

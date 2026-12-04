@@ -1,13 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
-import type { CalendarFeedProvider } from "@uef-planner/domain";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  getInstitutionById,
+  normalizeFinnishLocationKey,
+  type CalendarFeedProvider,
+  type FinnishInstitution,
+} from "@uef-planner/domain";
+import {
+  Building2,
   CheckCircle2,
   Link2,
   Moon,
   RefreshCw,
   RotateCcw,
+  Save,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -17,6 +24,7 @@ import {
 import { AuthGate } from "@/components/AuthGate";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge } from "@/components/Badges";
+import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
 import { api, type ImportIcsPreviewResult } from "@/lib/api";
 import { formatRelativeTime, formatShortDate, formatTimeRange } from "@/lib/format";
 
@@ -30,6 +38,7 @@ export default function SettingsPage() {
 
 function SettingsContent() {
   const {
+    user,
     activeSemester,
     feeds,
     isDemoActive,
@@ -41,13 +50,47 @@ function SettingsContent() {
     pushToast,
   } = usePlanner();
 
+  // Home Institution & Campus profile state
+  const [profileInstId, setProfileInstId] = useState<string>(user?.homeInstitutionId ?? "uef");
+  const [profileCampus, setProfileCampus] = useState<string>(user?.homeCampus ?? "joensuu");
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  useEffect(() => {
+    if (user?.homeInstitutionId) {
+      setProfileInstId(user.homeInstitutionId);
+    }
+    if (user?.homeCampus) {
+      setProfileCampus(user.homeCampus);
+    }
+  }, [user?.homeInstitutionId, user?.homeCampus]);
+
+  const selectedInstitution = useMemo(
+    () => getInstitutionById(profileInstId) ?? getInstitutionById("uef")!,
+    [profileInstId],
+  );
+
+  const campusOptions = useMemo(() => {
+    const opts = selectedInstitution.campuses.map((label) => ({
+      value: normalizeFinnishLocationKey(label) || label.toLowerCase(),
+      label,
+    }));
+    opts.push({ value: "online", label: "Online / Remote" });
+    return opts;
+  }, [selectedInstitution]);
+
   // Add feed form
-  const [provider, setProvider] = useState<CalendarFeedProvider>("uef_lukkarikone");
+  const [provider, setProvider] = useState<CalendarFeedProvider>(
+    selectedInstitution.defaultFeedProvider,
+  );
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
   const [addingFeed, setAddingFeed] = useState(false);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [feedError, setFeedError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setProvider(selectedInstitution.defaultFeedProvider);
+  }, [selectedInstitution.defaultFeedProvider]);
 
   // .ics upload preview
   const [icsContent, setIcsContent] = useState<string | null>(null);
@@ -59,6 +102,34 @@ function SettingsContent() {
   const [sameCampusBuffer, setSameCampusBuffer] = useState(15);
   const [crossCampusBuffer, setCrossCampusBuffer] = useState(120);
 
+  function handleSelectInstitution(inst: FinnishInstitution) {
+    setProfileInstId(inst.id);
+    const firstCampus = inst.campuses[0]
+      ? normalizeFinnishLocationKey(inst.campuses[0]) || inst.campuses[0].toLowerCase()
+      : "online";
+    setProfileCampus(firstCampus);
+  }
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      await api.updateProfile({
+        homeInstitutionId: selectedInstitution.id,
+        homeCampus: profileCampus,
+      });
+      await refreshAll();
+      pushToast(
+        "success",
+        `Home institution updated to ${selectedInstitution.shortName} (${profileCampus}).`,
+      );
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : "Could not update profile.");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
   async function handleAddFeed(e: React.FormEvent) {
     e.preventDefault();
     if (!activeSemester || !url.trim()) return;
@@ -67,8 +138,9 @@ function SettingsContent() {
     try {
       await api.createFeed({
         semesterId: activeSemester.id,
+        institutionId: selectedInstitution.id,
         provider,
-        label: label.trim() || "UEF Calendar Feed",
+        label: label.trim() || `${selectedInstitution.shortName} Calendar Feed`,
         url: url.trim(),
       });
       setLabel("");
@@ -115,6 +187,8 @@ function SettingsContent() {
     try {
       const preview = await api.importIcs({
         semesterId: activeSemester.id,
+        institutionId: selectedInstitution.id,
+        provider,
         icsContent: text,
         label: file.name,
         dryRun: true,
@@ -134,6 +208,8 @@ function SettingsContent() {
     try {
       const result = await api.importIcs({
         semesterId: activeSemester.id,
+        institutionId: selectedInstitution.id,
+        provider,
         icsContent,
         label: icsFilename ?? "Uploaded .ics",
         dryRun: false,
@@ -153,6 +229,10 @@ function SettingsContent() {
     }
   }
 
+  const platformLabel = getPlatformBadgeLabel(selectedInstitution);
+  const exampleHost =
+    selectedInstitution.domainHosts[1] ?? selectedInstitution.domainHosts[0] ?? "university.fi";
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -160,7 +240,7 @@ function SettingsContent() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              UEF Lukkarikone &amp; Moodle Integrations
+              {selectedInstitution.shortName} · Sisu, Peppi, TimeEdit &amp; Moodle Integrations
             </span>
             {isDemoActive && <DemoDataBadge compact />}
           </div>
@@ -168,8 +248,8 @@ function SettingsContent() {
             Settings &amp; Feeds
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Connect `.ics` calendar feeds, upload timetables, manage Demo Data, and configure travel
-            buffers.
+            Select your Finnish university or UAS, connect `.ics` calendar feeds, upload timetables,
+            and configure travel buffers.
           </p>
         </div>
 
@@ -178,6 +258,76 @@ function SettingsContent() {
           {theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
         </button>
       </div>
+
+      {/* 0. Home Institution & Campus Selector */}
+      <section className="bento-card-xl p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary">
+              <Building2 className="h-5 w-5 text-major-accent" />
+              Home Institution &amp; Campus
+            </h2>
+            <p className="mt-1 text-xs text-text-secondary">
+              Switch between any of the 35 Finnish Research Universities &amp; UAS (AMK). Updates your
+              timetable parser defaults, `.ics` export instructions, and campus travel matrix.
+            </p>
+          </div>
+          <span className="whitespace-nowrap rounded-full border border-major-accent/25 bg-major-bg px-3 py-1 text-xs font-semibold text-major-accent">
+            {selectedInstitution.shortName} · {platformLabel}
+          </span>
+        </div>
+
+        <form onSubmit={handleSaveProfile} className="mt-4 grid gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <InstitutionPicker
+              value={profileInstId}
+              onChange={handleSelectInstitution}
+              label="Finnish University or UAS (35)"
+              maxHeightClass="max-h-52"
+              compact
+            />
+          </div>
+          <div className="flex flex-col justify-between gap-4 rounded-[14px] border border-border-default bg-subtle/40 p-4 lg:col-span-4">
+            <div className="space-y-3">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+                  Selected Institution
+                </div>
+                <div className="mt-1 text-sm font-bold text-text-primary">
+                  {selectedInstitution.nameEn}
+                </div>
+                <div className="text-xs text-text-secondary">{selectedInstitution.nameFi}</div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="settings-home-campus"
+                  className="mb-1 block text-xs font-semibold text-text-primary"
+                >
+                  Home Campus
+                </label>
+                <select
+                  id="settings-home-campus"
+                  value={profileCampus}
+                  onChange={(e) => setProfileCampus(e.target.value)}
+                  className="input-field"
+                >
+                  {campusOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" disabled={savingProfile} className="btn-primary w-full">
+              <Save className="h-4 w-4" />
+              {savingProfile ? "Saving…" : "Save Institution & Campus"}
+            </button>
+          </div>
+        </form>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* 1. Connected Calendar Feeds (7 cols) */}
@@ -198,76 +348,94 @@ function SettingsContent() {
           {/* Existing Feeds */}
           {feeds.length === 0 ? (
             <div className="rounded-[14px] border border-border-default bg-subtle/50 p-4 text-xs text-text-secondary">
-              No live `.ics` feeds connected yet. Add your Lukkarikone or Moodle iCal URL below.
+              No live `.ics` feeds connected yet. Add your {selectedInstitution.shortName} (
+              {platformLabel}) or {selectedInstitution.lmsPlatform} iCal URL below.
             </div>
           ) : (
             <div className="space-y-2.5">
-              {feeds.map((feed) => (
-                <div
-                  key={feed.id}
-                  className="flex flex-col justify-between gap-3 rounded-[14px] border border-border-default bg-subtle/40 p-4 sm:flex-row sm:items-center"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-text-primary">{feed.label}</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                          feed.status === "active"
-                            ? "bg-resolved-bg text-resolved"
-                            : feed.status === "error"
-                              ? "bg-critical-bg text-critical"
-                              : "bg-subtle text-text-secondary"
-                        }`}
+              {feeds.map((feed) => {
+                const feedInst = feed.institutionId
+                  ? getInstitutionById(feed.institutionId)
+                  : undefined;
+                return (
+                  <div
+                    key={feed.id}
+                    className="flex flex-col justify-between gap-3 rounded-[14px] border border-border-default bg-subtle/40 p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-text-primary">{feed.label}</span>
+                        {feedInst && (
+                          <span className="rounded-tag bg-major-bg px-2 py-0.5 text-[10px] font-bold text-major-accent">
+                            {feedInst.shortName}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            feed.status === "active"
+                              ? "bg-resolved-bg text-resolved"
+                              : feed.status === "error"
+                                ? "bg-critical-bg text-critical"
+                                : "bg-subtle text-text-secondary"
+                          }`}
+                        >
+                          {feed.status}
+                        </span>
+                      </div>
+                      <div className="font-metric mt-1 truncate text-xs text-text-secondary">
+                        {feed.maskedUrl}
+                      </div>
+                      <div className="mt-1 text-[11px] text-text-secondary">
+                        Last synced: {formatRelativeTime(feed.lastSyncedAt)}
+                        {feed.lastError && (
+                          <span className="ml-2 font-semibold text-critical">{feed.lastError}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={syncingId === feed.id}
+                        onClick={() => void handleSyncFeed(feed.id)}
+                        className="btn-secondary px-3 py-1.5 text-xs"
                       >
-                        {feed.status}
-                      </span>
-                    </div>
-                    <div className="font-metric mt-1 truncate text-xs text-text-secondary">
-                      {feed.maskedUrl}
-                    </div>
-                    <div className="mt-1 text-[11px] text-text-secondary">
-                      Last synced: {formatRelativeTime(feed.lastSyncedAt)}
-                      {feed.lastError && (
-                        <span className="ml-2 font-semibold text-critical">{feed.lastError}</span>
-                      )}
+                        <RefreshCw
+                          className={`h-3.5 w-3.5 ${syncingId === feed.id ? "animate-spin" : ""}`}
+                        />
+                        Sync Now
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteFeed(feed.id)}
+                        aria-label="Remove feed"
+                        className="rounded-[10px] border border-critical/25 bg-critical-bg p-2 text-critical hover:opacity-85"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={syncingId === feed.id}
-                      onClick={() => void handleSyncFeed(feed.id)}
-                      className="btn-secondary px-3 py-1.5 text-xs"
-                    >
-                      <RefreshCw
-                        className={`h-3.5 w-3.5 ${syncingId === feed.id ? "animate-spin" : ""}`}
-                      />
-                      Sync Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteFeed(feed.id)}
-                      aria-label="Remove feed"
-                      className="rounded-[10px] border border-critical/25 bg-critical-bg p-2 text-critical hover:opacity-85"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
-          {/* Add New Feed Form */}
+          {/* Add New Feed Form with Dynamic Institution Guide Steps */}
           <form
             onSubmit={handleAddFeed}
             className="space-y-3 rounded-[16px] border border-border-default bg-canvas p-4"
           >
-            <div className="text-xs font-bold text-text-primary">Add Lukkarikone / Moodle Feed</div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-text-primary">
+                Add {selectedInstitution.shortName} ({platformLabel}) / Cross-Study Feed
+              </div>
+              <span className="whitespace-nowrap rounded-full bg-subtle px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
+                {selectedInstitution.lmsPlatform}
+              </span>
+            </div>
             <ol className="list-decimal space-y-0.5 pl-4 text-[11px] text-text-secondary">
-              <li>Open lukkarit.uef.fi or eLearn Moodle Calendar.</li>
-              <li>Click &quot;Export / Subscribe iCal&quot; and copy the HTTPS `.ics` URL.</li>
-              <li>Paste it below — we never ask for your UEF SSO password.</li>
+              {selectedInstitution.icsGuideSteps.map((stepText, idx) => (
+                <li key={idx}>{stepText}</li>
+              ))}
             </ol>
 
             {feedError && (
@@ -281,15 +449,20 @@ function SettingsContent() {
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as CalendarFeedProvider)}
                 className="input-field"
+                aria-label="Calendar feed provider"
               >
+                <option value="peppi_lukkarikone">Peppi / Lukkarikone</option>
+                <option value="sisu_calendar">Sisu Calendar</option>
+                <option value="timeedit">TimeEdit</option>
+                <option value="moodle">Moodle / LMS</option>
                 <option value="uef_lukkarikone">UEF Lukkarikone</option>
-                <option value="uef_moodle">UEF Moodle</option>
-                <option value="generic_ics">Generic .ics</option>
+                <option value="uef_moodle">UEF Moodle / eLearn</option>
+                <option value="generic_ics">Generic iCal (.ics)</option>
               </select>
               <input
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                placeholder="Label (e.g. Autumn SuFoBe)"
+                placeholder={`Label (e.g. ${selectedInstitution.shortName} Autumn)`}
                 className="input-field sm:col-span-2"
               />
             </div>
@@ -298,7 +471,7 @@ function SettingsContent() {
               required
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://lukkarit.uef.fi/rest/ical/..."
+              placeholder={`https://${exampleHost}/...`}
               className="input-field font-metric"
             />
             <div className="flex justify-end">
@@ -318,8 +491,8 @@ function SettingsContent() {
               Import `.ics` File
             </h2>
             <p className="mt-1 text-xs text-text-secondary">
-              Upload a downloaded Lukkarikone or Moodle `.ics` file. Preview parsed events before
-              committing.
+              Upload a downloaded Sisu, Lukkarikone, TimeEdit, or Moodle `.ics` file. Preview parsed
+              events before committing.
             </p>
 
             <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed border-border-default bg-subtle/40 p-5 text-center transition hover:border-major-accent/50">
@@ -420,8 +593,8 @@ function SettingsContent() {
               Campus Travel Buffer Preferences
             </h2>
             <p className="mt-1 text-xs text-text-secondary">
-              Default thresholds used when flagging tight building transitions (Joensuu: Borealis,
-              Metria, Natura, Carelia) vs. Joensuu ↔ Kuopio travel.
+              Default thresholds used when flagging tight building transitions vs. inter-campus and
+              inter-city travel across Finland.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div>

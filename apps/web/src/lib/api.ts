@@ -7,7 +7,9 @@ import type {
   Campus,
   Course,
   CourseRole,
+  FinnishInstitution,
   HomeCampus,
+  InstitutionSector,
   NotificationSeverity,
   NotificationType,
   Scenario,
@@ -27,6 +29,7 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
+  homeInstitutionId: string;
   homeCampus: HomeCampus;
   majorProgramme: string | null;
   minorProgramme: string | null;
@@ -36,6 +39,7 @@ export interface AuthUser {
 export interface CalendarFeedDto {
   id: string;
   semesterId: string;
+  institutionId: string | null;
   provider: CalendarFeedProvider;
   label: string;
   maskedUrl: string;
@@ -73,6 +77,7 @@ export interface CreateCoursePayload {
   title: string;
   ects: number;
   role: CourseRole;
+  institutionId?: string | null;
   programmeName?: string | null;
   periodTags: UefPeriodId[];
   campus: Campus;
@@ -107,6 +112,7 @@ export interface UpdateCoursePayload {
   title?: string;
   ects?: number;
   role?: CourseRole;
+  institutionId?: string | null;
   programmeName?: string | null;
   periodTags?: UefPeriodId[];
   campus?: Campus;
@@ -186,6 +192,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  // Institutions
+  async listInstitutions(params?: {
+    q?: string;
+    sector?: InstitutionSector;
+  }): Promise<{ institutions: FinnishInstitution[]; total: number }> {
+    const search = new URLSearchParams();
+    if (params?.q) search.set("q", params.q);
+    if (params?.sector) search.set("sector", params.sector);
+    const qs = search.toString();
+    return request<{ institutions: FinnishInstitution[]; total: number }>(
+      `/api/institutions${qs ? `?${qs}` : ""}`,
+    );
+  },
+
   // Auth & Demo
   async me(): Promise<AuthUser | null> {
     try {
@@ -212,12 +232,27 @@ export const api = {
     email: string;
     password: string;
     displayName: string;
+    homeInstitutionId?: string;
     homeCampus: HomeCampus;
     majorProgramme?: string;
     minorProgramme?: string;
   }): Promise<AuthUser> {
     const res = await request<{ user: AuthUser } | AuthUser>("/api/auth/register", {
       method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return "user" in res ? res.user : res;
+  },
+
+  async updateProfile(payload: {
+    displayName?: string;
+    homeInstitutionId?: string;
+    homeCampus?: HomeCampus;
+    majorProgramme?: string | null;
+    minorProgramme?: string | null;
+  }): Promise<AuthUser> {
+    const res = await request<{ user: AuthUser } | AuthUser>("/api/auth/profile", {
+      method: "PATCH",
       body: JSON.stringify(payload),
     });
     return "user" in res ? res.user : res;
@@ -340,6 +375,7 @@ export const api = {
 
   async createFeed(payload: {
     semesterId: string;
+    institutionId?: string | null;
     provider: CalendarFeedProvider;
     label: string;
     url: string;
@@ -365,6 +401,8 @@ export const api = {
 
   async importIcs(payload: {
     semesterId: string;
+    institutionId?: string | null;
+    provider?: CalendarFeedProvider;
     icsContent: string;
     label?: string;
     dryRun?: boolean;

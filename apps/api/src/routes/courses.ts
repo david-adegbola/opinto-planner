@@ -18,6 +18,7 @@ import {
   CourseRoleSchema,
   SourceTypeSchema,
   UefPeriodIdSchema,
+  getInstitutionById,
 } from "@uef-planner/domain";
 import { createRequireAuth } from "../auth.js";
 import { mapCourseRow, mapGroupRow, mapSessionRow } from "../mappers.js";
@@ -34,11 +35,24 @@ const GroupIdParamsSchema = z.object({
   groupId: z.string().uuid(),
 });
 
+const OptionalInstitutionIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .transform((v) => v.toLowerCase())
+  .refine((id) => Boolean(getInstitutionById(id)), {
+    message: "Unknown Finnish higher education institution ID.",
+  })
+  .nullable()
+  .optional();
+
 const CreateCourseBodySchema = z.object({
   code: z.string().min(1).max(32),
   title: z.string().min(1).max(200),
   ects: z.number().nonnegative().max(60),
   role: CourseRoleSchema.optional().default("major"),
+  institutionId: OptionalInstitutionIdSchema,
   programmeName: z.string().max(200).nullable().optional(),
   periodTags: z.array(UefPeriodIdSchema).optional().default([]),
   campus: CampusSchema.optional().default("joensuu"),
@@ -178,6 +192,7 @@ export async function registerCourseRoutes(app: FastifyInstance, deps: CourseRou
           title: body.title.trim(),
           ects: body.ects.toFixed(1),
           role: body.role,
+          institutionId: body.institutionId ?? null,
           programmeName: body.programmeName ?? null,
           periodTags: body.periodTags,
           campus: body.campus,
@@ -216,6 +231,7 @@ export async function registerCourseRoutes(app: FastifyInstance, deps: CourseRou
     if (body.title !== undefined) updateValues.title = body.title.trim();
     if (body.ects !== undefined) updateValues.ects = body.ects.toFixed(1);
     if (body.role !== undefined) updateValues.role = body.role;
+    if (body.institutionId !== undefined) updateValues.institutionId = body.institutionId;
     if (body.programmeName !== undefined) updateValues.programmeName = body.programmeName;
     if (body.periodTags !== undefined) updateValues.periodTags = body.periodTags;
     if (body.campus !== undefined) updateValues.campus = body.campus;

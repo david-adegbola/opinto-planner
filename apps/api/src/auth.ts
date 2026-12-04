@@ -12,6 +12,7 @@ export interface AuthenticatedUser {
   id: string;
   email: string;
   displayName: string;
+  homeInstitutionId: string;
   homeCampus: HomeCampus;
   majorProgramme: string | null;
   minorProgramme: string | null;
@@ -51,6 +52,7 @@ export function toAuthenticatedUser(row: typeof users.$inferSelect): Authenticat
     id: row.id,
     email: row.email,
     displayName: row.displayName,
+    homeInstitutionId: row.homeInstitutionId,
     homeCampus: row.homeCampus,
     majorProgramme: row.majorProgramme,
     minorProgramme: row.minorProgramme,

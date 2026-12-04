@@ -1,12 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { HomeCampus } from "@uef-planner/domain";
-import { ArrowRight, ShieldCheck, Sparkles, Trees } from "lucide-react";
+import {
+  getInstitutionById,
+  normalizeFinnishLocationKey,
+  type FinnishInstitution,
+  type HomeCampus,
+} from "@uef-planner/domain";
+import { ArrowRight, CalendarCheck2, ShieldCheck, Sparkles, Trees } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
+import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -15,11 +21,36 @@ export default function RegisterPage() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [homeInstitutionId, setHomeInstitutionId] = useState<string>("uef");
   const [homeCampus, setHomeCampus] = useState<HomeCampus>("joensuu");
-  const [majorProgramme, setMajorProgramme] = useState("Sustainable Forest Bioeconomy (SuFoBe)");
-  const [minorProgramme, setMinorProgramme] = useState("Data Science");
+  const [majorProgramme, setMajorProgramme] = useState("");
+  const [minorProgramme, setMinorProgramme] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedInstitution = useMemo(
+    () => getInstitutionById(homeInstitutionId) ?? getInstitutionById("uef")!,
+    [homeInstitutionId],
+  );
+
+  const campusOptions = useMemo(() => {
+    const opts = selectedInstitution.campuses.map((label) => ({
+      value: normalizeFinnishLocationKey(label) || label.toLowerCase(),
+      label,
+    }));
+    opts.push({ value: "online", label: "Online / Remote" });
+    return opts;
+  }, [selectedInstitution]);
+
+  function handleSelectInstitution(inst: FinnishInstitution) {
+    setHomeInstitutionId(inst.id);
+    const firstCampus = inst.campuses[0];
+    setHomeCampus(
+      firstCampus
+        ? normalizeFinnishLocationKey(firstCampus) || firstCampus.toLowerCase()
+        : "online",
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,7 +64,8 @@ export default function RegisterPage() {
       await api.register({
         email: email.trim(),
         password,
-        displayName: displayName.trim() || "UEF Student",
+        displayName: displayName.trim() || `${selectedInstitution.shortName} Student`,
+        homeInstitutionId: selectedInstitution.id,
         homeCampus,
         majorProgramme: majorProgramme.trim() || undefined,
         minorProgramme: minorProgramme.trim() || undefined,
@@ -47,6 +79,8 @@ export default function RegisterPage() {
     }
   }
 
+  const platformLabel = getPlatformBadgeLabel(selectedInstitution);
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 lg:px-8">
       <div className="bento-card-xl grid w-full max-w-5xl overflow-hidden lg:grid-cols-12">
@@ -55,26 +89,45 @@ export default function RegisterPage() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#CBE0D2]">
               <Trees className="h-4 w-4" />
-              Academic Planner · UEF
+              Opinto Planner · 35 Finnish HEIs
             </div>
             <h1 className="mt-6 font-display text-3xl font-semibold leading-tight text-white">
               Your semester, balanced from day one.
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-white/75">
-              Track P1–P4 ECTS targets, detect campus travel gaps between Borealis, Metria, and
-              Natura, and resolve exercise group clashes in seconds.
+              Works with all 13 Finnish Research Universities and 22 Universities of Applied
+              Sciences (AMK). Track ECTS targets, detect campus travel gaps, and combine RIPA /
+              Opin.fi cross-study courses without clashes.
             </p>
+
+            {/* Dynamic Selected Institution Platform Preview */}
+            <div className="mt-6 rounded-[16px] border border-white/12 bg-white/6 p-4 text-xs text-white/85">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-semibold text-[#CBE0D2]">
+                  <CalendarCheck2 className="h-4 w-4 shrink-0" />
+                  {selectedInstitution.shortName} Calendar Guide
+                </span>
+                <span className="whitespace-nowrap rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">
+                  {platformLabel}
+                </span>
+              </div>
+              <ol className="mt-2.5 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-white/75">
+                {selectedInstitution.icsGuideSteps.slice(0, 3).map((step, idx) => (
+                  <li key={idx}>{step}</li>
+                ))}
+              </ol>
+            </div>
           </div>
 
           <div className="mt-8 space-y-3">
             <div className="rounded-[16px] border border-white/12 bg-white/6 p-4 text-xs text-white/85">
               <div className="flex items-center gap-2 font-semibold text-[#CBE0D2]">
                 <ShieldCheck className="h-4 w-4" />
-                No UEF SSO Credentials Needed
+                No Haka / SSO Credentials Needed
               </div>
               <p className="mt-1.5 text-white/75">
-                Create a separate planner password here. Connect Lukkarikone or Moodle later via
-                standard `.ics` calendar URLs.
+                Create a separate planner password here. Connect Sisu, Lukkarikone, TimeEdit, or
+                Moodle later via standard `.ics` calendar URLs.
               </p>
             </div>
             <button
@@ -93,12 +146,13 @@ export default function RegisterPage() {
 
         {/* Right Registration Form */}
         <div className="bg-surface p-8 lg:col-span-7 lg:p-10">
-          <div className="mx-auto max-w-md">
+          <div className="mx-auto max-w-lg">
             <h2 className="font-display text-2xl font-semibold text-text-primary">
               Create your account
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              Set your home campus and major/minor programmes to personalise conflict analysis.
+              Choose your Finnish university or UAS and home campus to personalise timetable
+              parsing and travel-time analysis.
             </p>
 
             {error && (
@@ -111,6 +165,15 @@ export default function RegisterPage() {
             )}
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {/* 35-Institution Finnish HEI Picker */}
+              <InstitutionPicker
+                value={homeInstitutionId}
+                onChange={handleSelectInstitution}
+                label="Home University or UAS (AMK)"
+                maxHeightClass="max-h-48"
+                compact
+              />
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label
@@ -141,9 +204,11 @@ export default function RegisterPage() {
                     onChange={(e) => setHomeCampus(e.target.value as HomeCampus)}
                     className="input-field"
                   >
-                    <option value="joensuu">Joensuu</option>
-                    <option value="kuopio">Kuopio</option>
-                    <option value="online">Online / Remote</option>
+                    {campusOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -161,7 +226,7 @@ export default function RegisterPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="aino.korhonen@uef.fi"
+                  placeholder={`aino.korhonen@${selectedInstitution.domainHosts[0] ?? "university.fi"}`}
                   className="input-field"
                 />
               </div>
@@ -191,12 +256,13 @@ export default function RegisterPage() {
                     htmlFor="reg-major"
                     className="mb-1 block text-xs font-semibold text-text-primary"
                   >
-                    Major programme
+                    Major programme (optional)
                   </label>
                   <input
                     id="reg-major"
                     value={majorProgramme}
                     onChange={(e) => setMajorProgramme(e.target.value)}
+                    placeholder="e.g. Computer Science"
                     className="input-field"
                   />
                 </div>
@@ -205,12 +271,13 @@ export default function RegisterPage() {
                     htmlFor="reg-minor"
                     className="mb-1 block text-xs font-semibold text-text-primary"
                   >
-                    Minor programme
+                    Minor / Cross-Study (optional)
                   </label>
                   <input
                     id="reg-minor"
                     value={minorProgramme}
                     onChange={(e) => setMinorProgramme(e.target.value)}
+                    placeholder="e.g. Data Science (RIPA)"
                     className="input-field"
                   />
                 </div>

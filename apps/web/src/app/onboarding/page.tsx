@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  getInstitutionById,
+  normalizeFinnishLocationKey,
+  type FinnishInstitution,
+} from "@uef-planner/domain";
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,22 +19,76 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
+import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const { user, activeSemester, loadDemoMode, refreshAll, pushToast } = usePlanner();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [selectedInstId, setSelectedInstId] = useState<string>(user?.homeInstitutionId ?? "uef");
+  const [selectedCampus, setSelectedCampus] = useState<string>(user?.homeCampus ?? "joensuu");
+  const [editingInstitution, setEditingInstitution] = useState(false);
+
+  const selectedInstitution = useMemo(
+    () => getInstitutionById(selectedInstId) ?? getInstitutionById("uef")!,
+    [selectedInstId],
+  );
+
+  const platformLabel = getPlatformBadgeLabel(selectedInstitution);
   const [feedUrl, setFeedUrl] = useState("");
-  const [feedLabel, setFeedLabel] = useState("UEF Lukkarikone Autumn 2026");
+  const [feedLabel, setFeedLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [chosenPath, setChosenPath] = useState<"feed" | "demo" | "manual" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const campusOptions = useMemo(() => {
+    const opts = selectedInstitution.campuses.map((label) => ({
+      value: normalizeFinnishLocationKey(label) || label.toLowerCase(),
+      label,
+    }));
+    opts.push({ value: "online", label: "Online / Remote" });
+    return opts;
+  }, [selectedInstitution]);
+
+  async function handleSaveInstitution(inst: FinnishInstitution) {
+    setSelectedInstId(inst.id);
+    const firstCampus = inst.campuses[0]
+      ? normalizeFinnishLocationKey(inst.campuses[0]) || inst.campuses[0].toLowerCase()
+      : "online";
+    setSelectedCampus(firstCampus);
+    if (user) {
+      try {
+        await api.updateProfile({
+          homeInstitutionId: inst.id,
+          homeCampus: firstCampus,
+        });
+        await refreshAll();
+      } catch {
+        // non-blocking during onboarding
+      }
+    }
+  }
+
+  async function handleCampusChange(nextCampus: string) {
+    setSelectedCampus(nextCampus);
+    if (user) {
+      try {
+        await api.updateProfile({
+          homeInstitutionId: selectedInstitution.id,
+          homeCampus: nextCampus,
+        });
+        await refreshAll();
+      } catch {
+        // non-blocking
+      }
+    }
+  }
+
   async function handleConnectFeed(e: React.FormEvent) {
     e.preventDefault();
     if (!feedUrl.trim() || !activeSemester) {
-      setError("Enter a valid HTTPS Lukkarikone or Moodle .ics URL.");
+      setError(`Enter a valid HTTPS ${platformLabel} or ${selectedInstitution.lmsPlatform} .ics URL.`);
       return;
     }
     setError(null);
@@ -37,8 +96,9 @@ export default function OnboardingPage() {
     try {
       await api.createFeed({
         semesterId: activeSemester.id,
-        provider: "uef_lukkarikone",
-        label: feedLabel.trim() || "UEF Lukkarikone Feed",
+        institutionId: selectedInstitution.id,
+        provider: selectedInstitution.defaultFeedProvider,
+        label: feedLabel.trim() || `${selectedInstitution.shortName} ${platformLabel} Feed`,
         url: feedUrl.trim(),
       });
       await refreshAll();
@@ -61,6 +121,9 @@ export default function OnboardingPage() {
     }
   }
 
+  const exampleHost =
+    selectedInstitution.domainHosts[1] ?? selectedInstitution.domainHosts[0] ?? "university.fi";
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
       <div className="bento-card-xl w-full max-w-2xl p-6 sm:p-10">
@@ -75,7 +138,7 @@ export default function OnboardingPage() {
                 Setup Wizard · Step {step} of 3
               </div>
               <div className="font-display text-lg font-semibold text-text-primary">
-                UEF Course Planner
+                Opinto Planner
               </div>
             </div>
           </div>
@@ -96,7 +159,7 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        {/* Step 1: Profile Summary */}
+        {/* Step 1: Profile & Institution Summary */}
         {step === 1 && (
           <div className="mt-8 space-y-6">
             <div>
@@ -104,8 +167,9 @@ export default function OnboardingPage() {
                 Confirm your academic profile
               </h1>
               <p className="mt-1.5 text-sm text-text-secondary">
-                We use your home campus and major/minor programmes to compute Joensuu/Kuopio
-                building travel times and prioritise compulsory major sessions.
+                We use your Finnish university or UAS and home campus to parse{" "}
+                <strong className="font-semibold text-text-primary">{platformLabel}</strong>{" "}
+                calendars and compute inter-campus travel buffers.
               </p>
             </div>
 
@@ -113,30 +177,73 @@ export default function OnboardingPage() {
               <div className="rounded-[14px] border border-border-default bg-subtle/60 p-4">
                 <div className="text-xs font-medium text-text-secondary">Student</div>
                 <div className="mt-1 text-sm font-semibold text-text-primary">
-                  {user?.displayName ?? "UEF Student"}
+                  {user?.displayName ?? "Student"}
                 </div>
                 <div className="text-xs text-text-secondary">{user?.email ?? "Signed in"}</div>
               </div>
               <div className="rounded-[14px] border border-border-default bg-subtle/60 p-4">
-                <div className="text-xs font-medium text-text-secondary">Home Campus</div>
-                <div className="mt-1 text-sm font-semibold capitalize text-text-primary">
-                  {user?.homeCampus ?? "Joensuu"} Campus
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-text-secondary">Home Institution</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingInstitution((v) => !v)}
+                    className="text-[11px] font-semibold text-major-accent hover:underline"
+                  >
+                    {editingInstitution ? "Done" : "Change"}
+                  </button>
                 </div>
-                <div className="text-xs text-text-secondary">Europe/Helsinki (EET/EEST)</div>
+                <div className="mt-1 text-sm font-semibold text-text-primary">
+                  {selectedInstitution.nameEn}
+                </div>
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-text-secondary">
+                  <span className="capitalize">{selectedCampus}</span>
+                  <span>·</span>
+                  <span>{platformLabel}</span>
+                </div>
               </div>
               <div className="rounded-[14px] border border-major-accent/20 bg-major-bg p-4">
                 <div className="text-xs font-semibold text-major-accent">Major Programme</div>
                 <div className="mt-1 text-sm font-semibold text-text-primary">
-                  {user?.majorProgramme || "Sustainable Forest Bioeconomy (SuFoBe)"}
+                  {user?.majorProgramme || "Not set yet"}
                 </div>
               </div>
               <div className="rounded-[14px] border border-minor-accent/20 bg-minor-bg p-4">
-                <div className="text-xs font-semibold text-minor-accent">Minor Programme</div>
+                <div className="text-xs font-semibold text-minor-accent">
+                  Minor / Cross-Study (RIPA)
+                </div>
                 <div className="mt-1 text-sm font-semibold text-text-primary">
-                  {user?.minorProgramme || "Data Science"}
+                  {user?.minorProgramme || "Optional"}
                 </div>
               </div>
             </div>
+
+            {editingInstitution && (
+              <div className="space-y-3 rounded-[16px] border border-border-default bg-surface p-4">
+                <InstitutionPicker
+                  value={selectedInstitution.id}
+                  onChange={(inst) => void handleSaveInstitution(inst)}
+                  label="Select Finnish University or UAS"
+                  maxHeightClass="max-h-48"
+                  compact
+                />
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-text-primary">
+                    Home Campus
+                  </label>
+                  <select
+                    value={selectedCampus}
+                    onChange={(e) => void handleCampusChange(e.target.value)}
+                    className="input-field"
+                  >
+                    {campusOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
 
             <div className="flex justify-end">
               <button type="button" onClick={() => setStep(2)} className="btn-primary">
@@ -155,8 +262,8 @@ export default function OnboardingPage() {
                 How would you like to start?
               </h1>
               <p className="mt-1.5 text-sm text-text-secondary">
-                Connect your live Lukkarikone `.ics` calendar URL, explore with Joensuu demo data,
-                or add courses manually.
+                Connect your live {selectedInstitution.shortName} ({platformLabel}) `.ics` calendar
+                URL, explore with Joensuu demo data, or add courses manually.
               </p>
             </div>
 
@@ -190,31 +297,39 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            {/* Path B: Connect Lukkarikone .ics */}
+            {/* Path B: Connect Institution .ics Feed */}
             <form
               onSubmit={handleConnectFeed}
               className="rounded-[16px] border border-border-default bg-surface p-4"
             >
-              <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
-                <Link2 className="h-4 w-4 text-major-accent" />
-                Connect UEF Lukkarikone or Moodle `.ics` Feed
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
+                  <Link2 className="h-4 w-4 text-major-accent" />
+                  Connect {selectedInstitution.shortName} ({platformLabel}) `.ics` Feed
+                </div>
+                <span className="whitespace-nowrap rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
+                  {selectedInstitution.lmsPlatform}
+                </span>
               </div>
-              <p className="mt-1 text-xs text-text-secondary">
-                In <span className="font-medium">lukkarit.uef.fi</span> → Calendar → Copy iCal
-                subscription URL (HTTPS only).
-              </p>
+
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-text-secondary">
+                {selectedInstitution.icsGuideSteps.map((guideStep, idx) => (
+                  <li key={idx}>{guideStep}</li>
+                ))}
+              </ol>
+
               <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
                 <input
                   value={feedLabel}
                   onChange={(e) => setFeedLabel(e.target.value)}
-                  placeholder="Feed label"
+                  placeholder={`${selectedInstitution.shortName} ${platformLabel}`}
                   className="input-field sm:col-span-1"
                 />
                 <input
                   type="url"
                   value={feedUrl}
                   onChange={(e) => setFeedUrl(e.target.value)}
-                  placeholder="https://lukkarit.uef.fi/..."
+                  placeholder={`https://${exampleHost}/...`}
                   className="input-field sm:col-span-2"
                 />
               </div>
@@ -262,8 +377,8 @@ export default function OnboardingPage() {
                 {chosenPath === "demo"
                   ? "Your Joensuu SuFoBe + Data Science demo semester is ready. Inspect the Conflict Centre or compare scenarios side-by-side."
                   : chosenPath === "feed"
-                    ? "Your UEF calendar feed is connected. Sessions and conflicts will appear on your dashboard."
-                    : "Your workspace is ready. Head to My Courses or Settings to add your first UEF courses."}
+                    ? `Your ${selectedInstitution.shortName} calendar feed is connected. Sessions and conflicts will appear on your dashboard.`
+                    : `Your ${selectedInstitution.shortName} workspace is ready. Head to My Courses or Settings to add your first courses.`}
               </p>
             </div>
             <div className="flex justify-center gap-3">

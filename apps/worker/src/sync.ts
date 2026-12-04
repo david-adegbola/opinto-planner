@@ -25,8 +25,8 @@ import {
   type TimetableChangeReport,
 } from "@uef-planner/scheduling-engine";
 import {
-  IcsFeedProvider,
   decryptFeedUrl,
+  resolveAdapter,
   type FetchIcsOptions,
 } from "@uef-planner/uef-connectors";
 
@@ -53,6 +53,7 @@ function toDomainCourse(row: typeof courses.$inferSelect): Course {
     title: row.title,
     ects: Number(row.ects),
     role: row.role,
+    institutionId: row.institutionId,
     programmeName: row.programmeName,
     periodTags: (row.periodTags ?? []) as UefPeriodId[],
     campus: row.campus,
@@ -243,10 +244,17 @@ export async function syncCalendarFeed(
     }
 
     const plainUrl = decryptFeedUrl(feed.urlEncrypted, encryptionKeyHex);
-    const provider = new IcsFeedProvider(feed.provider);
-    const parsed = await provider.fetchAndParse({
+    const effectiveInstitutionId =
+      feed.institutionId ?? beforeSnapshot.semester.institutionId ?? undefined;
+    const adapter = resolveAdapter({
+      institutionId: effectiveInstitutionId,
+      provider: feed.provider,
+      url: plainUrl,
+    });
+    const parsed = await adapter.fetchAndParse({
       url: options?.icsContentOverride ? undefined : plainUrl,
       icsContent: options?.icsContentOverride,
+      institutionId: effectiveInstitutionId,
       provider: feed.provider,
       sourceType: "ics_import",
       sourceRef: `feed:${feed.id}`,
@@ -273,6 +281,7 @@ export async function syncCalendarFeed(
             title: c.title,
             ects: "5.0",
             role: "elective",
+            institutionId: feed.institutionId ?? null,
             campus: c.campus,
             sourceType: "ics_import",
             sourceRef: c.sourceRef,

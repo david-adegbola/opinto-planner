@@ -24,6 +24,7 @@ export function mapSemesterRow(row: typeof semesters.$inferSelect): Semester {
     name: row.name,
     academicYear: row.academicYear,
     term: row.term,
+    institutionId: row.institutionId,
     targetEcts: Number(row.targetEcts),
     periods: row.periodsJson ?? [],
     isActive: row.isActive,
@@ -38,6 +39,7 @@ export function mapCourseRow(row: typeof courses.$inferSelect): Course {
     title: row.title,
     ects: Number(row.ects),
     role: row.role,
+    institutionId: row.institutionId,
     programmeName: row.programmeName,
     periodTags: (row.periodTags ?? []) as UefPeriodId[],
     campus: row.campus,
@@ -115,6 +117,7 @@ export function mapScenarioRow(
 export interface MaskedCalendarFeedDto {
   id: string;
   semesterId: string;
+  institutionId: string | null;
   provider: (typeof calendarFeeds.$inferSelect)["provider"];
   label: string;
   maskedUrl: string;
@@ -140,6 +143,7 @@ export function mapFeedRowMasked(
   return {
     id: row.id,
     semesterId: row.semesterId,
+    institutionId: row.institutionId,
     provider: row.provider,
     label: row.label,
     maskedUrl,

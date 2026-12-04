@@ -9,6 +9,7 @@ import { createFeedSyncProducer, type EnqueueFeedSyncFn } from "./queue.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerCourseRoutes } from "./routes/courses.js";
 import { registerFeedRoutes } from "./routes/feeds.js";
+import { registerInstitutionRoutes } from "./routes/institutions.js";
 import { registerNotificationRoutes } from "./routes/notifications.js";
 import { registerScenarioRoutes } from "./routes/scenarios.js";
 import { registerSemesterRoutes } from "./routes/semesters.js";
@@ -79,6 +80,7 @@ export async function buildApp(options?: BuildAppOptions): Promise<FastifyInstan
     return { status: "ok", service: "api" };
   });
 
+  await registerInstitutionRoutes(app);
   await registerAuthRoutes(app, { db, config });
   await registerSemesterRoutes(app, { db, config });
   await registerCourseRoutes(app, { db });

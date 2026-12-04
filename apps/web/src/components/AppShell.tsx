@@ -19,6 +19,10 @@ import {
   Trees,
   X,
 } from "lucide-react";
+import {
+  getInstitutionById,
+  normalizeFinnishLocationKey,
+} from "@uef-planner/domain";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge } from "@/components/Badges";
 
@@ -70,6 +74,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const totalConflicts = overview?.evaluation.kpis.totalConflictsCount ?? 0;
 
+  const homeInstitution = user?.homeInstitutionId
+    ? getInstitutionById(user.homeInstitutionId)
+    : undefined;
+  const campusLabel = (() => {
+    if (!user?.homeCampus) return null;
+    if (user.homeCampus === "online") return "Online";
+    const key = normalizeFinnishLocationKey(user.homeCampus);
+    const matched = homeInstitution?.campuses.find(
+      (c) => normalizeFinnishLocationKey(c) === key,
+    );
+    if (matched) return matched;
+    return user.homeCampus.charAt(0).toUpperCase() + user.homeCampus.slice(1);
+  })();
+  const brandSubtitle = homeInstitution
+    ? campusLabel
+      ? `${homeInstitution.shortName} · ${campusLabel}`
+      : homeInstitution.shortName
+    : "Finland Higher Ed";
+
   async function handleLogout() {
     await logout();
     router.push("/login");
@@ -87,10 +110,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="min-w-0">
               <div className="font-display text-lg font-semibold leading-tight text-white">
-                UEF Planner
+                Opinto Planner
               </div>
               <div className="truncate text-[11px] font-medium text-white/65">
-                {user?.homeCampus === "kuopio" ? "Kuopio" : "Joensuu"} · SuFoBe + DS
+                {brandSubtitle}
               </div>
             </div>
           </Link>
@@ -152,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between gap-2 rounded-[14px] bg-black/15 px-3 py-2.5">
             <div className="min-w-0">
               <div className="truncate text-xs font-semibold text-white">
-                {user?.displayName ?? "UEF Student"}
+                {user?.displayName ?? "Student"}
               </div>
               <div className="truncate text-[11px] text-white/60">{user?.email ?? ""}</div>
             </div>
@@ -189,7 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Trees className="h-4 w-4" />
             </div>
             <span className="font-display text-base font-semibold text-text-primary">
-              UEF Planner
+              Opinto Planner
             </span>
           </Link>
           <div className="flex items-center gap-2">

@@ -54,15 +54,15 @@ export default function LoginPage() {
           <div>
             <div className="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#CBE0D2]">
               <Trees className="h-4 w-4" />
-              UEF Joensuu &amp; Kuopio
+              Opinto Planner · 35 Finnish HEIs
             </div>
             <h1 className="mt-6 font-display text-3xl font-semibold leading-tight text-white lg:text-[34px] lg:leading-[42px]">
-              Plan your UEF major &amp; minor without clashes.
+              Plan your Finnish university studies without clashes.
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-white/75">
-              Combine Sustainable Forest Bioeconomy (SuFoBe) and Data Science timetables from
-              Lukkarikone &amp; Moodle. Spot overlaps, travel risks, and compare group-swap
-              scenarios deterministically.
+              Combine major, minor, and RIPA / Opin.fi cross-study timetables from Sisu, Peppi
+              Lukkarikone, TimeEdit, and Moodle. Spot overlaps, travel risks, and compare
+              group-swap scenarios deterministically.
             </p>
           </div>
 
@@ -71,7 +71,7 @@ export default function LoginPage() {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#CBE0D2]" />
               <span>
                 <strong className="font-semibold text-white">Privacy-first:</strong> We never ask
-                for your UEF SSO / Peppi password. Only standard `.ics` calendar feeds or manual
+                for your Haka / Sisu / Peppi password. Only standard `.ics` calendar feeds or manual
                 entries are used.
               </span>
             </div>
@@ -131,7 +131,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@uef.fi"
+                  placeholder="student@university.fi"
                   className="input-field"
                 />
               </div>
@@ -162,7 +162,7 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-6 text-center text-sm text-text-secondary">
-              New to UEF Course Planner?{" "}
+              New to Opinto Planner?{" "}
               <Link
                 href="/register"
                 className="font-semibold text-major-accent underline-offset-4 hover:underline"

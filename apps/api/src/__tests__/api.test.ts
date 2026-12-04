@@ -31,7 +31,11 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
         return `test-job-${enqueuedJobs.length}`;
       },
       dnsLookup: async (hostname) => {
-        if (hostname === "lukkarit.uef.fi") {
+        if (
+          hostname === "lukkarit.uef.fi" ||
+          hostname === "sisu.aalto.fi" ||
+          hostname === "sisu.helsinki.fi"
+        ) {
           return [{ address: "193.167.189.20", family: 4 }];
         }
         return [{ address: "10.0.0.9", family: 4 }];
@@ -266,5 +270,136 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     expect(Array.isArray(compareRes.json().comparisons)).toBe(true);
     expect(compareRes.json().comparisons.length).toBe(1);
     expect(compareRes.json().comparison.switchedGroups.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("lists all 35 Finnish institutions and supports sector and search filtering", async () => {
+    const allRes = await app.inject({ method: "GET", url: "/api/institutions" });
+    expect(allRes.statusCode).toBe(200);
+    const allBody = allRes.json();
+    expect(allBody.total).toBe(35);
+    expect(allBody.institutions).toHaveLength(35);
+
+    const uniRes = await app.inject({
+      method: "GET",
+      url: "/api/institutions?sector=university",
+    });
+    expect(uniRes.statusCode).toBe(200);
+    expect(uniRes.json().total).toBe(13);
+
+    const uasRes = await app.inject({
+      method: "GET",
+      url: "/api/institutions?sector=uas",
+    });
+    expect(uasRes.statusCode).toBe(200);
+    expect(uasRes.json().total).toBe(22);
+
+    const aaltoSearch = await app.inject({
+      method: "GET",
+      url: "/api/institutions?q=aalto",
+    });
+    expect(aaltoSearch.statusCode).toBe(200);
+    expect(aaltoSearch.json().total).toBeGreaterThanOrEqual(1);
+    expect(aaltoSearch.json().institutions[0].id).toBe("aalto");
+
+    const aaltoById = await app.inject({
+      method: "GET",
+      url: "/api/institutions/aalto",
+    });
+    expect(aaltoById.statusCode).toBe(200);
+    expect(aaltoById.json().institution.shortName).toBe("Aalto");
+
+    const missing = await app.inject({
+      method: "GET",
+      url: "/api/institutions/does-not-exist",
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+
+  it("supports Finnish institution registration, profile update, cross-study RIPA courses, and feed auto-detection", async () => {
+    const suffix = crypto.randomBytes(4).toString("hex");
+    const email = `helsinki.${suffix}@helsinki.example`;
+    createdEmails.push(email);
+
+    // 1. Register a University of Helsinki student
+    const reg = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email,
+        password: "HelsinkiPassword123!",
+        displayName: "Mikko Virtanen",
+        homeInstitutionId: "helsinki",
+        homeCampus: "kumpula",
+        majorProgram: "Computer Science",
+        minorProgram: "Machine Learning",
+      },
+    });
+    expect(reg.statusCode).toBe(201);
+    expect(reg.json().user.homeInstitutionId).toBe("helsinki");
+    expect(reg.json().user.homeCampus).toBe("kumpula");
+    const cookie = extractCookieHeader(reg.headers["set-cookie"]);
+
+    // 2. Create semester (inherits user's homeInstitutionId = "helsinki")
+    const semRes = await app.inject({
+      method: "POST",
+      url: "/api/semesters",
+      headers: { cookie },
+      payload: {
+        name: "Autumn 2026 Helsinki",
+        academicYear: "2026-2027",
+        term: "autumn",
+      },
+    });
+    expect(semRes.statusCode).toBe(201);
+    const semester = semRes.json().semester;
+    expect(semester.institutionId).toBe("helsinki");
+
+    // 3. Create a cross-institutional RIPA/FITech course hosted at Aalto University
+    const courseRes = await app.inject({
+      method: "POST",
+      url: `/api/semesters/${semester.id}/courses`,
+      headers: { cookie },
+      payload: {
+        code: "CS-E4650",
+        title: "Methods of Data Mining",
+        ects: 5,
+        role: "minor",
+        institutionId: "aalto",
+        campus: "otaniemi",
+        periodTags: ["P1"],
+      },
+    });
+    expect(courseRes.statusCode).toBe(201);
+    expect(courseRes.json().course.institutionId).toBe("aalto");
+
+    // 4. Connect a Sisu calendar feed and verify institutionId auto-detection from URL
+    const feedRes = await app.inject({
+      method: "POST",
+      url: "/api/feeds",
+      headers: { cookie },
+      payload: {
+        semesterId: semester.id,
+        provider: "sisu_calendar",
+        label: "Aalto Sisu Cross-Study Feed",
+        url: "https://sisu.aalto.fi/ical/secret-token-1234",
+      },
+    });
+    expect(feedRes.statusCode).toBe(201);
+    expect(feedRes.json().feed.institutionId).toBe("aalto");
+    expect(feedRes.json().feed.provider).toBe("sisu_calendar");
+
+    // 5. Update profile homeInstitutionId via PATCH /api/auth/profile
+    const patchProfile = await app.inject({
+      method: "PATCH",
+      url: "/api/auth/profile",
+      headers: { cookie },
+      payload: {
+        homeInstitutionId: "aalto",
+        homeCampus: "otaniemi",
+      },
+    });
+    expect(patchProfile.statusCode).toBe(200);
+    expect(patchProfile.json().user.homeInstitutionId).toBe("aalto");
+    expect(patchProfile.json().user.homeCampus).toBe("otaniemi");
   });
 });

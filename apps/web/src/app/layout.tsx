@@ -3,9 +3,9 @@ import { PlannerProvider } from "@/components/PlannerProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "UEF Intelligent Course Planner",
+  title: "Opinto Planner — Finnish Higher Education Course Planner",
   description:
-    "Deterministic academic scheduling, conflict analysis, and scenario planning for University of Eastern Finland students.",
+    "Deterministic academic scheduling, conflict analysis, RIPA cross-study tracking, and scenario planning for all 35 Finnish Universities & UAS.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

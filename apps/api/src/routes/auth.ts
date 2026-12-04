@@ -8,7 +8,7 @@ import {
   users,
   type Database,
 } from "@uef-planner/db";
-import { HomeCampusSchema } from "@uef-planner/domain";
+import { HomeCampusSchema, getInstitutionById } from "@uef-planner/domain";
 import {
   clearSessionCookie,
   createAuthRateLimiter,
@@ -21,11 +21,32 @@ import {
 } from "../auth.js";
 import type { ApiConfig } from "../config.js";
 
+const InstitutionIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .transform((v) => v.toLowerCase())
+  .refine((id) => Boolean(getInstitutionById(id)), {
+    message: "Unknown Finnish higher education institution ID.",
+  });
+
 const RegisterBodySchema = z.object({
   email: z.string().email().max(255),
   password: z.string().min(8).max(128),
   displayName: z.string().min(1).max(120),
+  homeInstitutionId: InstitutionIdSchema.optional().default("uef"),
   homeCampus: HomeCampusSchema.optional().default("joensuu"),
+  majorProgram: z.string().max(200).nullable().optional(),
+  minorProgram: z.string().max(200).nullable().optional(),
+  majorProgramme: z.string().max(200).nullable().optional(),
+  minorProgramme: z.string().max(200).nullable().optional(),
+});
+
+const UpdateProfileBodySchema = z.object({
+  displayName: z.string().trim().min(1).max(120).optional(),
+  homeInstitutionId: InstitutionIdSchema.optional(),
+  homeCampus: HomeCampusSchema.optional(),
   majorProgram: z.string().max(200).nullable().optional(),
   minorProgram: z.string().max(200).nullable().optional(),
   majorProgramme: z.string().max(200).nullable().optional(),
@@ -75,6 +96,7 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
         email: normalizedEmail,
         passwordHash,
         displayName: body.displayName.trim(),
+        homeInstitutionId: body.homeInstitutionId,
         homeCampus: body.homeCampus,
         majorProgramme: body.majorProgram ?? body.majorProgramme ?? null,
         minorProgramme: body.minorProgram ?? body.minorProgramme ?? null,
@@ -132,6 +154,38 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
       return reply.code(401).send({ error: "Unauthorized", message: "Not authenticated." });
     }
     return reply.send({ user: resolved.user });
+  });
+
+  app.patch("/api/auth/profile", { preHandler: requireAuth }, async (request, reply) => {
+    const userId = request.authUser!.id;
+    const body = UpdateProfileBodySchema.parse(request.body);
+
+    const updateValues: Partial<typeof users.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (body.displayName !== undefined) updateValues.displayName = body.displayName;
+    if (body.homeInstitutionId !== undefined) {
+      updateValues.homeInstitutionId = body.homeInstitutionId;
+    }
+    if (body.homeCampus !== undefined) updateValues.homeCampus = body.homeCampus;
+    if (body.majorProgram !== undefined || body.majorProgramme !== undefined) {
+      updateValues.majorProgramme = body.majorProgram ?? body.majorProgramme ?? null;
+    }
+    if (body.minorProgram !== undefined || body.minorProgramme !== undefined) {
+      updateValues.minorProgramme = body.minorProgram ?? body.minorProgramme ?? null;
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set(updateValues)
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!updated) {
+      return reply.code(404).send({ error: "NotFound", message: "User not found." });
+    }
+
+    return reply.send({ user: toAuthenticatedUser(updated) });
   });
 
   app.post("/api/demo/login", async (_request, reply) => {

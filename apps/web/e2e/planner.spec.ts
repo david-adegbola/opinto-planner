@@ -157,4 +157,47 @@ test.describe("UEF Intelligent Course Planner E2E", () => {
 
     expect(pageErrors).toHaveLength(0);
   });
+
+  test("6. 35-institution Finnish HEI picker on /register filters UAS, searches Aalto, and auto-selects Sisu + Otaniemi", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
+    await page.goto("/register");
+    await expect(page.getByRole("heading", { name: /Create your account/i })).toBeVisible();
+
+    const picker = page.getByTestId("institution-picker");
+    await expect(picker).toBeVisible();
+
+    // Verify all 3 sector pills render with 35 / 13 / 22 counts
+    await expect(picker.getByRole("button", { name: "All (35)" })).toBeVisible();
+    await expect(picker.getByRole("button", { name: "Universities (13)" })).toBeVisible();
+    const uasPill = picker.getByRole("button", { name: "UAS / AMK (22)" });
+    await expect(uasPill).toBeVisible();
+
+    // Filter to UAS / AMK (22) and verify 22 options are shown
+    await uasPill.click();
+    await expect(picker.getByRole("option")).toHaveCount(22);
+
+    // Switch back to All (35) and search for "Aalto"
+    await picker.getByRole("button", { name: "All (35)" }).click();
+    const searchInput = picker.getByRole("searchbox", { name: /Search Finnish institutions/i });
+    await searchInput.fill("Aalto");
+
+    const aaltoOption = picker.getByRole("option", { name: /Aalto University/i });
+    await expect(aaltoOption).toBeVisible();
+    await expect(aaltoOption).toContainText("Sisu");
+
+    // Select Aalto University and verify Sisu badge + Otaniemi campus auto-selected
+    await aaltoOption.click();
+    await expect(page.getByText(/Aalto Calendar Guide/i)).toBeVisible();
+    await expect(page.getByText(/sisu\.aalto\.fi/i)).toBeVisible();
+
+    const campusSelect = page.locator("#reg-campus");
+    await expect(campusSelect).toHaveValue("otaniemi");
+    await expect(campusSelect.locator("option[value='otaniemi']")).toHaveText("Otaniemi");
+
+    expect(pageErrors).toHaveLength(0);
+  });
 });
