@@ -66,13 +66,17 @@ export function LandingPage() {
             Built for all 35 Finnish Universities &amp; UAS
           </div>
 
-          <h1 className="mx-auto mt-5 max-w-2xl font-display text-3xl font-semibold tracking-tight text-text-primary sm:text-5xl sm:leading-[1.12]">
-            Plan your semester without timetable clashes.
+          <h1
+            className="mx-auto mt-5 max-w-[18ch] text-balance font-display text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-text-primary sm:text-[3.25rem]"
+            style={{ fontOpticalSizing: "auto" }}
+          >
+            Take a minor without clashing with your major.
           </h1>
 
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-text-secondary sm:text-base">
-            Connect your Peppi, Sisu, TimeEdit, or Moodle calendar feed, pick only the courses
-            you&apos;re taking, and resolve overlaps or campus travel conflicts deterministically.
+          <p className="mx-auto mt-5 max-w-[54ch] text-pretty text-base leading-[1.58] text-text-secondary sm:text-[1.0625rem]">
+            Combining a major and a minor — or cross-study courses across campuses — breaks
+            standard timetables. Connect your Peppi, Sisu, TimeEdit, or Moodle feed, pick only the
+            courses you&rsquo;re taking, and resolve overlaps deterministically.
           </p>
 
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -112,10 +116,12 @@ export function LandingPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-major-bg text-major-accent">
                 <Calendar aria-hidden="true" className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 text-sm font-bold text-text-primary">Selective Feed Sync</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
-                Connect Lukkarikone, Sisu, TimeEdit, or Moodle calendar links and choose only the
-                courses you&apos;re taking before anything hits your schedule.
+              <h3 className="mt-4 text-[15px] font-bold leading-[1.3] tracking-[-0.01em] text-text-primary">
+                Selective Feed Sync
+              </h3>
+              <p className="mt-2 text-pretty text-sm leading-[1.55] text-text-secondary">
+                Connect Lukkarikone, Sisu, TimeEdit, or Moodle links and choose only the courses
+                you&rsquo;re taking before anything hits your schedule.
               </p>
             </div>
 
@@ -123,10 +129,10 @@ export function LandingPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-critical-bg text-critical">
                 <AlertTriangle aria-hidden="true" className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 text-sm font-bold text-text-primary">
-                Deterministic Conflict Engine
+              <h3 className="mt-4 text-[15px] font-bold leading-[1.3] tracking-[-0.01em] text-text-primary">
+                Major + Minor Conflict Engine
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
+              <p className="mt-2 text-pretty text-sm leading-[1.55] text-text-secondary">
                 Flags exact session overlaps, compulsory attendance clashes, and tight inter-campus
                 or inter-city travel windows across Finland.
               </p>
@@ -136,12 +142,12 @@ export function LandingPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-minor-bg text-minor-accent">
                 <GitCompareArrows aria-hidden="true" className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 text-sm font-bold text-text-primary">
+              <h3 className="mt-4 text-[15px] font-bold leading-[1.3] tracking-[-0.01em] text-text-primary">
                 Side-by-Side Scenarios
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
-                Compare exercise group swaps, balance P1–P4 teaching periods, and track your
-                semester ECTS load before enrolling.
+              <p className="mt-2 text-pretty text-sm leading-[1.55] text-text-secondary">
+                Test minor exercise group swaps, balance P1&ndash;P4 teaching periods, and track
+                your semester ECTS load before enrolling.
               </p>
             </div>
           </div>
@@ -165,7 +171,7 @@ export function LandingPage() {
                 href="https://github.com/david-adegbola"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-text-primary underline decoration-border-default underline-offset-2 transition hover:text-major-accent hover:decoration-major-accent"
+                className="font-medium text-text-primary underline decoration-border-default decoration-from-font underline-offset-4 transition hover:text-major-accent hover:decoration-major-accent"
               >
                 David Adegbola
               </a>
