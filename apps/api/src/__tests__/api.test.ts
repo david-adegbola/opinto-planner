@@ -86,7 +86,7 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     });
     expect(regA.statusCode).toBe(201);
     const cookieA = extractCookieHeader(regA.headers["set-cookie"]);
-    expect(cookieA).toContain("uef_session=");
+    expect(cookieA).toContain("opinto_session=");
     expect(regA.json().user.email).toBe(emailA);
 
     // 2. GET /api/auth/me authenticated

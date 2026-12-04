@@ -251,7 +251,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-                    Required for HTTP-only authentication sessions (<code>uef_session</code>) and
+                    Required for HTTP-only authentication sessions (<code>opinto_session</code>) and
                     storing your cookie consent choice (<code>opinto_cookie_consent</code>). Cannot
                     be disabled.
                   </p>

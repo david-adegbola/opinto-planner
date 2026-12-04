@@ -36,7 +36,7 @@ export default function CookiePolicyPage() {
             </thead>
             <tbody className="divide-y divide-border-default text-text-primary">
               <tr>
-                <td className="font-metric px-4 py-3 font-semibold">uef_session</td>
+                <td className="font-metric px-4 py-3 font-semibold">opinto_session</td>
                 <td className="px-4 py-3">
                   <span className="rounded-full bg-major-bg px-2 py-0.5 text-[10px] font-bold text-major-accent">
                     Essential

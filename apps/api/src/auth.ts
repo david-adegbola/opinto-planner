@@ -5,7 +5,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { auditLogs, authSessions, users, type Database } from "@uef-planner/db";
 import type { HomeCampus } from "@uef-planner/domain";
 
-export const SESSION_COOKIE_NAME = "uef_session";
+export const SESSION_COOKIE_NAME = "opinto_session";
 const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 export interface AuthenticatedUser {
