@@ -9,6 +9,7 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/coverage/**",
       "**/drizzle/**",
+      "**/components/stageshow/kit/**",
     ],
   },
   js.configs.recommended,

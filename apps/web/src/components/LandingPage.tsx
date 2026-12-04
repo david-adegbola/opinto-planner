@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Calendar,
-  CheckCircle2,
   GitCompareArrows,
   ShieldCheck,
   Sparkles,
@@ -14,6 +13,7 @@ import {
 import { OpintoMark } from "@/components/OpintoMark";
 import { usePlanner } from "@/components/PlannerProvider";
 import { LegalFooterLinks } from "@/components/CookieConsent";
+import { OpintoHeroDemo } from "@/components/stageshow/OpintoHeroDemo";
 
 export function LandingPage() {
   const { loadDemoMode } = usePlanner();
@@ -101,75 +101,8 @@ export function LandingPage() {
             Zero AI guesswork · RIPA cross-study ready · Encrypted feed URLs
           </p>
 
-          {/* Clean Visual Timetable Snippet */}
-          <div
-            aria-hidden="true"
-            className="bento-card-xl mx-auto mt-12 max-w-3xl overflow-hidden p-4 text-left sm:p-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default pb-3.5">
-              <div className="flex items-center gap-2">
-                <span className="font-metric rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
-                  Europe/Helsinki
-                </span>
-                <span className="text-xs font-semibold text-text-primary">
-                  Autumn Semester · Scenario B
-                </span>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-resolved-bg px-2.5 py-0.5 text-[11px] font-bold text-resolved">
-                <CheckCircle2 className="h-3 w-3" />0 Critical Overlaps · 30 ECTS
-              </span>
-            </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {/* Day 1 */}
-              <div className="space-y-2 rounded-[14px] bg-canvas/70 p-3">
-                <div className="font-metric text-[11px] font-bold text-text-secondary">MON</div>
-                <div className="relative rounded-[8px] border border-major-accent/20 bg-major-bg/95 py-2 pl-3.5 pr-2.5">
-                  <span className="absolute bottom-1.5 left-1 top-1.5 w-[3px] rounded-full bg-major-accent" />
-                  <div className="font-metric text-[10px] font-semibold text-major-accent">
-                    10:15–12:00
-                  </div>
-                  <div className="mt-0.5 truncate text-xs font-semibold text-text-primary">
-                    Forest Bioeconomy Lecture
-                  </div>
-                  <div className="text-[10px] text-text-secondary">Borealis BOR100</div>
-                </div>
-              </div>
-
-              {/* Day 2 */}
-              <div className="space-y-2 rounded-[14px] bg-canvas/70 p-3">
-                <div className="font-metric text-[11px] font-bold text-text-secondary">TUE</div>
-                <div className="relative rounded-[8px] border border-minor-accent/20 bg-minor-bg/95 py-2 pl-3.5 pr-2.5">
-                  <span className="absolute bottom-1.5 left-1 top-1.5 w-[3px] rounded-full bg-minor-accent" />
-                  <div className="font-metric text-[10px] font-semibold text-minor-accent">
-                    12:15–14:00
-                  </div>
-                  <div className="mt-0.5 truncate text-xs font-semibold text-text-primary">
-                    Python for Data Science · G2
-                  </div>
-                  <div className="text-[10px] text-text-secondary">Metria M101</div>
-                </div>
-              </div>
-
-              {/* Day 3 */}
-              <div className="space-y-2 rounded-[14px] bg-canvas/70 p-3">
-                <div className="font-metric text-[11px] font-bold text-text-secondary">THU</div>
-                <div className="relative rounded-[8px] border border-warning/30 bg-warning-bg/95 py-2 pl-3.5 pr-2.5">
-                  <span className="absolute bottom-1.5 left-1 top-1.5 w-[3px] rounded-full bg-warning" />
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-metric text-[10px] font-semibold text-warning">
-                      14:15–16:00
-                    </span>
-                    <AlertTriangle className="h-3 w-3 text-warning" />
-                  </div>
-                  <div className="mt-0.5 truncate text-xs font-semibold text-text-primary">
-                    GIS Lab · 15 min walk buffer
-                  </div>
-                  <div className="text-[10px] text-text-secondary">Natura N100</div>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Animated Stageshow Product Demo */}
+          <OpintoHeroDemo />
         </section>
 
         {/* 3 Core Features */}
