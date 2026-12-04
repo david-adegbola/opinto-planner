@@ -25,6 +25,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge } from "@/components/Badges";
 import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
+import { AccountSecuritySection } from "@/components/AccountSecuritySection";
 import { api, type ImportIcsPreviewResult } from "@/lib/api";
 import { formatRelativeTime, formatShortDate, formatTimeRange } from "@/lib/format";
 
@@ -623,6 +624,9 @@ function SettingsContent() {
           </section>
         </div>
       </div>
+
+      {/* 5. Account Security & Privacy (GDPR) */}
+      <AccountSecuritySection />
     </div>
   );
 }

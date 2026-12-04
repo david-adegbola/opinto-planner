@@ -13,6 +13,7 @@ import { ArrowRight, CalendarCheck2, ShieldCheck, Sparkles, Trees } from "lucide
 import { api } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
 import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
+import { LegalFooterLinks } from "@/components/CookieConsent";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function RegisterPage() {
   const [homeCampus, setHomeCampus] = useState<HomeCampus>("joensuu");
   const [majorProgramme, setMajorProgramme] = useState("");
   const [minorProgramme, setMinorProgramme] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,12 +61,17 @@ export default function RegisterPage() {
       setError("Password must be at least 8 characters long.");
       return;
     }
+    if (!acceptedTerms) {
+      setError("Please accept the Privacy Policy and Terms of Service to create an account.");
+      return;
+    }
     setSubmitting(true);
     try {
       await api.register({
         email: email.trim(),
         password,
         displayName: displayName.trim() || `${selectedInstitution.shortName} Student`,
+        acceptedTerms: true,
         homeInstitutionId: selectedInstitution.id,
         homeCampus,
         majorProgramme: majorProgramme.trim() || undefined,
@@ -283,6 +290,36 @@ export default function RegisterPage() {
                 </div>
               </div>
 
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-border-default bg-subtle/40 p-3 text-xs text-text-secondary">
+                <input
+                  id="reg-accept-terms"
+                  type="checkbox"
+                  required
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#1E3F31]"
+                />
+                <span>
+                  I agree to the{" "}
+                  <Link
+                    href="/legal/terms"
+                    target="_blank"
+                    className="font-semibold text-major-accent underline underline-offset-2"
+                  >
+                    Terms of Service
+                  </Link>{" "}
+                  and acknowledge the{" "}
+                  <Link
+                    href="/legal/privacy"
+                    target="_blank"
+                    className="font-semibold text-major-accent underline underline-offset-2"
+                  >
+                    Privacy Policy
+                  </Link>{" "}
+                  (EU GDPR).
+                </span>
+              </label>
+
               <button type="submit" disabled={submitting} className="btn-primary w-full py-3">
                 {submitting ? "Creating account…" : "Continue to Setup"}
                 <ArrowRight className="h-4 w-4" />
@@ -298,6 +335,10 @@ export default function RegisterPage() {
                 Sign in
               </Link>
             </p>
+
+            <div className="mt-5 border-t border-border-default pt-4">
+              <LegalFooterLinks />
+            </div>
           </div>
         </div>
       </div>

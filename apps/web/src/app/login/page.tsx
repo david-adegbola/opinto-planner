@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, ShieldCheck, Sparkles, Trees } from "lucide-react";
 import { api } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
+import { LegalFooterLinks } from "@/components/CookieConsent";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -137,12 +138,20 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-xs font-semibold text-text-primary"
-                >
-                  Password
-                </label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-xs font-semibold text-text-primary"
+                  >
+                    Password
+                  </label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-semibold text-major-accent underline-offset-4 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <input
                   id="login-password"
                   type="password"
@@ -170,6 +179,10 @@ export default function LoginPage() {
                 Create an account
               </Link>
             </p>
+
+            <div className="mt-6 border-t border-border-default pt-4">
+              <LegalFooterLinks />
+            </div>
           </div>
         </div>
       </div>

@@ -200,4 +200,81 @@ test.describe("UEF Intelligent Course Planner E2E", () => {
 
     expect(pageErrors).toHaveLength(0);
   });
+
+  test("7. GDPR cookie consent, legal pages, password reset, and RBAC Admin dashboard", async ({
+    page,
+  }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
+    // 7a. Cookie consent banner renders with equal-prominence controls & persists Reject Non-Essential
+    await page.goto("/");
+    const banner = page.getByTestId("cookie-consent-banner");
+    await expect(banner).toBeVisible();
+    await expect(banner.getByRole("button", { name: /^Accept All$/i })).toBeVisible();
+    await expect(banner.getByRole("button", { name: /^Reject Non-Essential$/i })).toBeVisible();
+    await expect(banner.getByRole("button", { name: /^Manage Preferences$/i })).toBeVisible();
+
+    await banner.getByRole("button", { name: /^Reject Non-Essential$/i }).click();
+    await expect(banner).toBeHidden();
+
+    const cookies = await page.context().cookies();
+    const consentCookie = cookies.find((c) => c.name === "opinto_cookie_consent");
+    expect(consentCookie).toBeDefined();
+
+    // 7b. Legal pages render cleanly with 0 errors
+    const legalRoutes: Array<{ path: string; heading: RegExp }> = [
+      { path: "/legal/privacy", heading: /Privacy Policy/i },
+      { path: "/legal/terms", heading: /Terms of Service/i },
+      { path: "/legal/cookies", heading: /Cookie Policy/i },
+    ];
+    for (const route of legalRoutes) {
+      await page.goto(route.path);
+      await expect(page.getByRole("heading", { name: route.heading }).first()).toBeVisible();
+    }
+
+    // 7c. /forgot-password submits cleanly with non-enumerating confirmation
+    await page.goto("/forgot-password");
+    await expect(page.getByRole("heading", { name: /Reset your password/i })).toBeVisible();
+    await page.getByLabel(/Email address/i).fill("student@uef.fi");
+    await page.getByRole("button", { name: /Send Reset Link/i }).click();
+    await expect(page.getByRole("status")).toBeVisible();
+
+    // 7d. Demo student visiting /admin sees Access Restricted
+    await launchDemoAndWaitForDashboard(page);
+    await page.goto("/admin");
+    await expect(page.getByTestId("admin-access-restricted")).toBeVisible();
+    await expect(page.getByText(/Access Restricted/i)).toBeVisible();
+
+    // 7e. Admin login accesses /admin and renders all 4 live tabs
+    await page.request.post("/api/auth/logout");
+    await page.goto("/login");
+    await page.getByLabel(/Email address/i).fill("admin@opinto.fi");
+    await page.getByLabel(/^Password$/i).fill("OpintoAdmin2026!");
+    await page.getByRole("button", { name: /^Sign In$/i }).click();
+    await expect(page.getByRole("heading", { name: /Conflict Spotlight|No courses/i })).toBeVisible();
+
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: /Admin Control Centre/i })).toBeVisible();
+
+    // Overview tab (default)
+    await expect(page.getByText(/Total Users/i)).toBeVisible();
+    await expect(page.getByText(/14-Day User Registrations/i)).toBeVisible();
+
+    // Users tab
+    await page.getByRole("tab", { name: /Users & Registrations/i }).click();
+    await expect(page.getByPlaceholder(/Search by name or email/i)).toBeVisible();
+    await expect(page.getByRole("table").getByText("admin@opinto.fi")).toBeVisible();
+
+    // Content Management tab
+    await page.getByRole("tab", { name: /Content Management/i }).click();
+    await expect(page.getByRole("heading", { name: /Publish Platform Announcement/i })).toBeVisible();
+
+    // Platform Monitoring tab
+    await page.getByRole("tab", { name: /Platform Monitoring/i }).click();
+    await expect(page.getByText(/PostgreSQL Health/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Security & Admin Audit Log/i })).toBeVisible();
+
+    expect(pageErrors).toHaveLength(0);
+  });
 });

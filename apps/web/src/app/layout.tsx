@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CookieConsentProvider } from "@/components/CookieConsent";
 import { PlannerProvider } from "@/components/PlannerProvider";
 import "./globals.css";
 
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen bg-canvas text-text-primary antialiased">
-        <PlannerProvider>{children}</PlannerProvider>
+        <CookieConsentProvider>
+          <PlannerProvider>{children}</PlannerProvider>
+        </CookieConsentProvider>
       </body>
     </html>
   );

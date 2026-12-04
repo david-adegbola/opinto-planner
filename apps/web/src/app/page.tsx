@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -11,13 +11,16 @@ import {
   CheckCircle2,
   Clock,
   Footprints,
+  Info,
   MapPin,
   RefreshCw,
+  Wrench,
+  X,
 } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge, ResolvedBadge, RoleBadge, SeverityBadge } from "@/components/Badges";
-import { api } from "@/lib/api";
+import { api, type PlatformAnnouncementDto } from "@/lib/api";
 import {
   activityLabel,
   conflictTypeLabel,
@@ -53,6 +56,29 @@ function DashboardContent() {
     switchScenario,
     refreshAll,
   } = usePlanner();
+
+  const [announcements, setAnnouncements] = useState<PlatformAnnouncementDto[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void api
+      .listActiveAnnouncements()
+      .then((list) => {
+        if (active) setAnnouncements(list);
+      })
+      .catch(() => {
+        // Non-blocking: dashboard still renders if announcements endpoint fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const visibleAnnouncements = useMemo(
+    () => announcements.filter((a) => !dismissedIds.includes(a.id)),
+    [announcements, dismissedIds],
+  );
 
   const coursesById = useMemo(
     () => new Map((overview?.courses ?? []).map((c) => [c.id, c])),
@@ -112,6 +138,44 @@ function DashboardContent() {
 
   return (
     <div className="space-y-6">
+      {/* Platform Announcements Banner */}
+      {visibleAnnouncements.length > 0 && (
+        <div className="space-y-2" role="region" aria-label="Platform announcements">
+          {visibleAnnouncements.map((item) => {
+            const isMaintenance = item.severity === "maintenance";
+            const isWarning = item.severity === "warning";
+            const toneClass = isMaintenance
+              ? "border-critical/30 bg-critical-bg/70 text-critical"
+              : isWarning
+                ? "border-warning/35 bg-warning-bg/70 text-warning"
+                : "border-major-accent/25 bg-major-bg/70 text-major-accent";
+            const Icon = isMaintenance ? Wrench : isWarning ? AlertTriangle : Info;
+            return (
+              <div
+                key={item.id}
+                className={`flex items-start justify-between gap-3 rounded-[14px] border px-4 py-3 text-xs ${toneClass}`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div>
+                    <div className="font-bold text-text-primary">{item.title}</div>
+                    <p className="mt-0.5 text-text-secondary">{item.body}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDismissedIds((prev) => [...prev, item.id])}
+                  aria-label="Dismiss announcement"
+                  className="shrink-0 rounded-lg p-1 text-text-secondary transition hover:bg-black/5 hover:text-text-primary"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {/* Header Row: Greeting + Period Pill + Scenario Switcher + Demo Badge */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>

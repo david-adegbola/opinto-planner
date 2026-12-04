@@ -14,6 +14,7 @@ import {
   Moon,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   Trees,
@@ -25,6 +26,7 @@ import {
 } from "@uef-planner/domain";
 import { usePlanner } from "@/components/PlannerProvider";
 import { DemoDataBadge } from "@/components/Badges";
+import { LegalFooterLinks } from "@/components/CookieConsent";
 
 interface NavItem {
   href: string;
@@ -73,6 +75,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = usePlanner();
 
   const totalConflicts = overview?.evaluation.kpis.totalConflictsCount ?? 0;
+  const isAdmin = user?.role === "admin";
+  const desktopNavItems: NavItem[] = isAdmin
+    ? [...DESKTOP_NAV, { href: "/admin", label: "Admin", icon: ShieldCheck }]
+    : DESKTOP_NAV;
 
   const homeInstitution = user?.homeInstitutionId
     ? getInstitutionById(user.homeInstitutionId)
@@ -120,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Primary Navigation */}
           <nav aria-label="Main navigation" className="space-y-1">
-            {DESKTOP_NAV.map((item) => {
+            {desktopNavItems.map((item) => {
               const Icon = item.icon;
               const isActive =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -200,6 +206,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           </div>
+
+          <LegalFooterLinks variant="dark" className="px-1 pt-0.5 text-[10px]" />
         </div>
       </aside>
 

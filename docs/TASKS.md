@@ -51,3 +51,10 @@
 - [x] Implement modular connector adapters (`PeppiLukkarikoneAdapter`, `SisuCalendarAdapter`, `TimeEditAdapter`, `MoodleIcsAdapter`, `GenericIcsAdapter`) + URL auto-detection in `packages/uef-connectors`
 - [x] Add `GET /api/institutions`, `PATCH /api/auth/profile`, and cross-institutional course/feed support in `apps/api` & `apps/worker`
 - [x] Rebrand `apps/web` to **Opinto Planner** with searchable 35-institution picker, dynamic `.ics` guides, and `Cross-Study` badges + Playwright E2E test
+
+## Phase 7: Complete Auth Lifecycle, Admin Dashboard, Legal Pages & GDPR Cookie Consent
+- [x] Add `0002_auth_admin_gdpr.sql` migration (`role`, `account_status`, `email_verified_at`, `last_login_at`, `auth_tokens`, `audit_logs`, `platform_announcements`, `consent_records`) + dev admin seed (`admin@opinto.fi`)
+- [x] Implement email verification, non-enumerating password reset, password change, active session revocation, GDPR Art. 15/20 JSON export, GDPR Art. 17 account deletion, and GDPR Art. 7 consent APIs
+- [x] Implement RBAC-protected Admin API & 4-tab `/admin` dashboard (Overview & Analytics, Users & Registrations, Content Management, Platform Monitoring & Audit Log)
+- [x] Implement comprehensive EU GDPR + Finnish law pages (`/legal/privacy`, `/legal/terms`, `/legal/cookies`)
+- [x] Implement zero-dark-pattern GDPR Cookie Consent banner & Preferences modal (`CookieConsent.tsx`) + Playwright E2E Test #7 & production Docker verification

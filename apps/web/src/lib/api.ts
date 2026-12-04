@@ -33,7 +33,102 @@ export interface AuthUser {
   homeCampus: HomeCampus;
   majorProgramme: string | null;
   minorProgramme: string | null;
+  role: "student" | "admin";
+  accountStatus: "active" | "suspended";
+  emailVerifiedAt: string | null;
+  lastLoginAt: string | null;
   isDemo?: boolean;
+}
+
+export interface AuthSessionDto {
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+  userAgent: string | null;
+  isCurrent: boolean;
+}
+
+export interface ConsentRecordDto {
+  id: string;
+  consentVersion: string;
+  necessary: boolean;
+  preferences: boolean;
+  analytics: boolean;
+  createdAt: string;
+}
+
+export type AnnouncementSeverity = "info" | "warning" | "maintenance";
+
+export interface PlatformAnnouncementDto {
+  id: string;
+  title: string;
+  body: string;
+  severity: AnnouncementSeverity;
+  isActive: boolean;
+  createdByUserId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminOverviewDto {
+  totalUsers: number;
+  verifiedUsers: number;
+  suspendedUsers: number;
+  activeUsers7d: number;
+  activeSessions: number;
+  totalSemesters: number;
+  totalCourses: number;
+  totalSessions: number;
+  totalFeeds: number;
+  feedSyncStats: {
+    total: number;
+    success: number;
+    error: number;
+  };
+  registrationsByDay: Array<{ date: string; count: number }>;
+  institutionBreakdown: Array<{ institutionId: string; count: number }>;
+  systemHealth: {
+    db: "ok";
+    uptimeSeconds: number;
+    nodeVersion: string;
+  };
+}
+
+export interface AdminUserRowDto extends AuthUser {
+  coursesCount: number;
+  feedsCount: number;
+}
+
+export interface AdminAuditLogDto {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorDisplayName: string | null;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface AdminFeedSyncRunDto {
+  id: string;
+  feedId: string;
+  feedLabel: string | null;
+  feedProvider: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  status: string;
+  eventsAdded: number;
+  eventsUpdated: number;
+  eventsCancelled: number;
+  conflictsIntroduced: number;
+}
+
+export interface AdminActivityDto {
+  auditLogs: AdminAuditLogDto[];
+  feedSyncRuns: AdminFeedSyncRunDto[];
 }
 
 export interface CalendarFeedDto {
@@ -232,16 +327,27 @@ export const api = {
     email: string;
     password: string;
     displayName: string;
+    acceptedTerms?: boolean;
     homeInstitutionId?: string;
     homeCampus: HomeCampus;
     majorProgramme?: string;
     minorProgramme?: string;
-  }): Promise<AuthUser> {
-    const res = await request<{ user: AuthUser } | AuthUser>("/api/auth/register", {
+  }): Promise<AuthUser & { verificationPreviewToken?: string }> {
+    const res = await request<
+      { user: AuthUser; verificationPreviewToken?: string } | AuthUser
+    >("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(payload),
     });
-    return "user" in res ? res.user : res;
+    if ("user" in res) {
+      return {
+        ...res.user,
+        ...(res.verificationPreviewToken
+          ? { verificationPreviewToken: res.verificationPreviewToken }
+          : {}),
+      };
+    }
+    return res;
   },
 
   async updateProfile(payload: {
@@ -423,5 +529,181 @@ export const api = {
 
   async markNotificationRead(id: string): Promise<void> {
     await request<void>(`/api/notifications/${id}/read`, { method: "PATCH" });
+  },
+
+  // Account Security, Verification, Password Reset & GDPR
+  async requestEmailVerification(): Promise<{
+    ok: boolean;
+    message: string;
+    verificationPreviewToken?: string;
+  }> {
+    return request<{ ok: boolean; message: string; verificationPreviewToken?: string }>(
+      "/api/auth/verify-email/request",
+      { method: "POST" },
+    );
+  },
+
+  async confirmEmailVerification(token: string): Promise<{ ok: boolean; user: AuthUser }> {
+    return request<{ ok: boolean; user: AuthUser }>("/api/auth/verify-email/confirm", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  async requestPasswordReset(email: string): Promise<{
+    ok: boolean;
+    message: string;
+    resetPreviewToken?: string;
+  }> {
+    return request<{ ok: boolean; message: string; resetPreviewToken?: string }>(
+      "/api/auth/password-reset/request",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      },
+    );
+  },
+
+  async confirmPasswordReset(
+    token: string,
+    newPassword: string,
+  ): Promise<{ ok: boolean; message: string }> {
+    return request<{ ok: boolean; message: string }>("/api/auth/password-reset/confirm", {
+      method: "POST",
+      body: JSON.stringify({ token, newPassword }),
+    });
+  },
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ ok: boolean; message: string }> {
+    return request<{ ok: boolean; message: string }>("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  },
+
+  async listSessions(): Promise<AuthSessionDto[]> {
+    const res = await request<{ sessions: AuthSessionDto[] }>("/api/auth/sessions");
+    return res.sessions;
+  },
+
+  async revokeSession(sessionId: string): Promise<{ ok: boolean; id: string }> {
+    return request<{ ok: boolean; id: string }>(`/api/auth/sessions/${sessionId}`, {
+      method: "DELETE",
+    });
+  },
+
+  async exportAccountData(): Promise<Record<string, unknown>> {
+    return request<Record<string, unknown>>("/api/auth/export");
+  },
+
+  async deleteAccount(password: string): Promise<{ ok: boolean; message: string }> {
+    return request<{ ok: boolean; message: string }>("/api/auth/account", {
+      method: "DELETE",
+      body: JSON.stringify({ password }),
+    });
+  },
+
+  async recordConsent(payload: {
+    consentVersion: string;
+    preferences: boolean;
+    analytics: boolean;
+  }): Promise<{ consent: ConsentRecordDto }> {
+    return request<{ consent: ConsentRecordDto }>("/api/auth/consent", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // Public Announcements
+  async listActiveAnnouncements(): Promise<PlatformAnnouncementDto[]> {
+    const res = await request<{ announcements: PlatformAnnouncementDto[] }>(
+      "/api/announcements/active",
+    );
+    return res.announcements;
+  },
+
+  // Admin
+  async adminOverview(): Promise<AdminOverviewDto> {
+    return request<AdminOverviewDto>("/api/admin/overview");
+  },
+
+  async adminUsers(params?: {
+    q?: string;
+    role?: "student" | "admin";
+    status?: "active" | "suspended";
+  }): Promise<{ total: number; users: AdminUserRowDto[] }> {
+    const search = new URLSearchParams();
+    if (params?.q) search.set("q", params.q);
+    if (params?.role) search.set("role", params.role);
+    if (params?.status) search.set("status", params.status);
+    const qs = search.toString();
+    return request<{ total: number; users: AdminUserRowDto[] }>(
+      `/api/admin/users${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  async adminUpdateUser(
+    userId: string,
+    payload: { role?: "student" | "admin"; accountStatus?: "active" | "suspended" },
+  ): Promise<{ user: AuthUser }> {
+    return request<{ user: AuthUser }>(`/api/admin/users/${userId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async adminActivity(): Promise<AdminActivityDto> {
+    return request<AdminActivityDto>("/api/admin/activity");
+  },
+
+  async adminListAnnouncements(): Promise<PlatformAnnouncementDto[]> {
+    const res = await request<{ announcements: PlatformAnnouncementDto[] }>(
+      "/api/admin/announcements",
+    );
+    return res.announcements;
+  },
+
+  async adminCreateAnnouncement(payload: {
+    title: string;
+    body: string;
+    severity?: AnnouncementSeverity;
+    isActive?: boolean;
+  }): Promise<PlatformAnnouncementDto> {
+    const res = await request<{ announcement: PlatformAnnouncementDto }>(
+      "/api/admin/announcements",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.announcement;
+  },
+
+  async adminUpdateAnnouncement(
+    id: string,
+    payload: {
+      title?: string;
+      body?: string;
+      severity?: AnnouncementSeverity;
+      isActive?: boolean;
+    },
+  ): Promise<PlatformAnnouncementDto> {
+    const res = await request<{ announcement: PlatformAnnouncementDto }>(
+      `/api/admin/announcements/${id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.announcement;
+  },
+
+  async adminDeleteAnnouncement(id: string): Promise<{ ok: boolean; id: string }> {
+    return request<{ ok: boolean; id: string }>(`/api/admin/announcements/${id}`, {
+      method: "DELETE",
+    });
   },
 };

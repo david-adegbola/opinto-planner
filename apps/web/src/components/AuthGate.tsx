@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sparkles, Trees } from "lucide-react";
 import { usePlanner } from "@/components/PlannerProvider";
 import { AppShell } from "@/components/AppShell";
+import { LegalFooterLinks } from "@/components/CookieConsent";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, authLoading, loadDemoMode } = usePlanner();
@@ -60,6 +61,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <Link href="/login" className="btn-secondary whitespace-nowrap">
               Sign In / Register
             </Link>
+          </div>
+          <div className="mt-7 border-t border-border-default pt-4">
+            <LegalFooterLinks />
           </div>
         </div>
       </main>
