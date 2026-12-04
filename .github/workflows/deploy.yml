@@ -103,8 +103,11 @@ jobs:
     steps:
       - name: Check Azure credentials configured
         id: az_check
+        env:
+          HAS_AZURE_CREDS: ${{ secrets.AZURE_CREDENTIALS != '' }}
+          AZURE_RG: ${{ vars.AZURE_RESOURCE_GROUP }}
         run: |
-          if [ -n "${{ secrets.AZURE_CREDENTIALS }}" ] && [ -n "${{ vars.AZURE_RESOURCE_GROUP }}" ]; then
+          if [ "$HAS_AZURE_CREDS" = "true" ] && [ -n "$AZURE_RG" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
@@ -162,8 +165,11 @@ jobs:
     steps:
       - name: Check Azure credentials configured
         id: az_check
+        env:
+          HAS_AZURE_CREDS: ${{ secrets.AZURE_CREDENTIALS != '' }}
+          AZURE_RG: ${{ vars.AZURE_RESOURCE_GROUP }}
         run: |
-          if [ -n "${{ secrets.AZURE_CREDENTIALS }}" ] && [ -n "${{ vars.AZURE_RESOURCE_GROUP }}" ]; then
+          if [ "$HAS_AZURE_CREDS" = "true" ] && [ -n "$AZURE_RG" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
