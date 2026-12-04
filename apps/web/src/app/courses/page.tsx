@@ -142,8 +142,8 @@ function CoursesContent() {
           {(
             [
               ["all", "All Courses"],
-              ["major", "Major: SuFoBe"],
-              ["minor", "Minor: Data Science"],
+              ["major", "Major"],
+              ["minor", "Minor"],
               ["conflicts", "Has Conflicts"],
             ] as const
           ).map(([key, label]) => (

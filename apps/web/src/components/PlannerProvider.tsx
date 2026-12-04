@@ -262,7 +262,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
         setActiveSemesterId(chosen.id);
         await loadSemesterData(chosen.id);
       }
-      pushToast("info", "Loaded UEF Joensuu Demo Data (SuFoBe + Data Science).");
+      pushToast("info", "Demo semester loaded.");
       return true;
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Failed to load demo data");
@@ -274,7 +274,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     try {
       await api.demoReset();
       await refreshAll();
-      pushToast("success", "UEF Demo Data restored to its original semester state.");
+      pushToast("success", "Demo semester reset to its starting state.");
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Failed to reset demo data");
     }

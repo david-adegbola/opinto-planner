@@ -318,7 +318,7 @@ export default function OnboardingPage() {
               </h1>
               <p className="mt-1.5 text-sm text-text-secondary">
                 Connect your live {selectedInstitution.shortName} ({platformLabel}) `.ics` calendar
-                URL, explore with Joensuu demo data, or add courses manually.
+                URL, try the sample demo semester, or add courses manually.
               </p>
             </div>
 
@@ -337,11 +337,11 @@ export default function OnboardingPage() {
                 <div>
                   <div className="flex items-center gap-1.5 text-sm font-bold text-warning">
                     <Sparkles className="h-4 w-4" />
-                    Explore with UEF Joensuu Demo Data
+                    Try Sample Demo Semester
                   </div>
                   <p className="mt-1 text-xs text-text-secondary">
-                    Loads a realistic SuFoBe + Data Science Autumn 2026 semester with live
-                    conflicts, travel warnings, and alternative exercise groups.
+                    Loads a sample major + minor semester with live timetable clashes, campus travel
+                    warnings, and alternative exercise groups.
                   </p>
                 </div>
                 <button
@@ -435,7 +435,7 @@ export default function OnboardingPage() {
               </h1>
               <p className="mx-auto mt-2 max-w-md text-sm text-text-secondary">
                 {chosenPath === "demo"
-                  ? "Your Joensuu SuFoBe + Data Science demo semester is ready. Inspect the Conflict Centre or compare scenarios side-by-side."
+                  ? "Your sample demo semester is ready. Open the Conflict Centre or compare scenarios side-by-side."
                   : chosenPath === "feed"
                     ? `Your ${selectedInstitution.shortName} calendar feed is connected. Sessions and conflicts will appear on your dashboard.`
                     : `Your ${selectedInstitution.shortName} workspace is ready. Head to My Courses or Settings to add your first courses.`}

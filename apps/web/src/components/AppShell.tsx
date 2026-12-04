@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Demo Mode Active
               </div>
               <p className="mt-1 text-xs leading-relaxed text-white/75">
-                Exploring Joensuu SuFoBe + Data Science sample semester.
+                Exploring a sample major + minor semester.
               </p>
               <button
                 type="button"

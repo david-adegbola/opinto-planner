@@ -221,8 +221,8 @@ function DashboardContent() {
             No courses in this semester yet
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-text-secondary">
-            Add your courses manually, upload a calendar `.ics` file, or explore with the Joensuu
-            SuFoBe + Data Science demo semester.
+            Add your courses manually, upload a calendar `.ics` file, or explore with the sample
+            demo semester.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link href="/courses" className="btn-primary">
@@ -392,7 +392,7 @@ function DashboardContent() {
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: "var(--color-major-accent)" }}
                   />
-                  Major (SuFoBe): <strong className="font-metric">{majorEcts} ECTS</strong>
+                  Major: <strong className="font-metric">{majorEcts} ECTS</strong>
                 </span>
                 <span className="flex items-center gap-1.5 font-medium text-text-primary">
                   <span

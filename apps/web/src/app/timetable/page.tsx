@@ -231,8 +231,8 @@ function TimetableContent() {
           {(
             [
               ["all", "All Sessions"],
-              ["major", "Major · SuFoBe"],
-              ["minor", "Minor · Data Science"],
+              ["major", "Major"],
+              ["minor", "Minor"],
               ["conflicts", "Conflicts Only"],
             ] as const
           ).map(([key, label]) => (

@@ -8,7 +8,7 @@
 
 Students combining a major, minor, or **RIPA / Opin.fi / FITech** cross-institutional courses can import live `.ics` timetable feeds (**Peppi Lukkarikone**, **Funidata Sisu**, **TimeEdit**, **Moodle**), run a **100% deterministic** session-level conflict and campus travel-time engine, compare what-if scheduling scenarios side-by-side, and monitor timetable changes automatically.
 
-- **Live Production App:** [https://www.useopinto.tech](https://www.useopinto.tech) *(click **Launch Joensuu Demo** on the landing screen for an instant zero-signup walkthrough)*
+- **Live Production App:** [https://www.useopinto.tech](https://www.useopinto.tech) *(click **Try Live Demo** on the landing screen for an instant zero-signup walkthrough)*
 - **Figma Design System & Prototype:** [12-Screen Desktop & Mobile Design System](https://www.figma.com/design/u5aZKwSuHxuovuLHkngcii)
 
 ---
@@ -80,7 +80,7 @@ make migrate
 make seed
 ```
 
-- **Web App:** http://localhost:3000 *(click **Launch Joensuu Demo**, or sign into dev admin `admin@opinto.fi` / `OpintoAdmin2026!`)*
+- **Web App:** http://localhost:3000 *(click **Try Live Demo**, or sign into dev admin `admin@opinto.fi` / `OpintoAdmin2026!`)*
 - **API Health:** http://localhost:4000/health
 
 ### Verification Commands (All Inside Docker)

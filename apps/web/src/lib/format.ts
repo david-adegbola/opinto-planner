@@ -112,7 +112,7 @@ export function sourceLabel(source: SourceType): string {
 
 export function roleLabel(role: CourseRole, programmeName?: string | null): string {
   if (role === "major") {
-    return programmeName ? `Major · ${shortProgramme(programmeName)}` : "Major · SuFoBe";
+    return programmeName ? `Major · ${shortProgramme(programmeName)}` : "Major";
   }
   if (role === "minor") {
     return programmeName ? `Minor · ${shortProgramme(programmeName)}` : "Minor · Data Science";

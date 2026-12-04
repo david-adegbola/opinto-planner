@@ -332,7 +332,7 @@ export function AccountSecuritySection() {
           </div>
           {isDemo && (
             <p className="text-[11px] text-text-secondary">
-              Password changes are disabled for the shared Joensuu demo account.
+              Password changes are disabled for the shared demo account.
             </p>
           )}
         </form>
@@ -428,7 +428,7 @@ export function AccountSecuritySection() {
           <p className="mt-1 text-xs text-text-secondary">
             Permanently erases your account, semesters, courses, encrypted `.ics` feeds, and
             sessions. This action cannot be undone.
-            {isDemo && " (Protected for the shared Joensuu demo account.)"}
+            {isDemo && " (Protected for the shared demo account.)"}
           </p>
         </div>
         <button

@@ -77,10 +77,15 @@ function SettingsContent() {
     return opts;
   }, [selectedInstitution]);
 
+  const normalizedDefaultProvider: CalendarFeedProvider =
+    selectedInstitution.defaultFeedProvider === "uef_lukkarikone"
+      ? "peppi_lukkarikone"
+      : selectedInstitution.defaultFeedProvider === "uef_moodle"
+        ? "moodle"
+        : selectedInstitution.defaultFeedProvider;
+
   // Add feed form
-  const [provider, setProvider] = useState<CalendarFeedProvider>(
-    selectedInstitution.defaultFeedProvider,
-  );
+  const [provider, setProvider] = useState<CalendarFeedProvider>(normalizedDefaultProvider);
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
   const [addingFeed, setAddingFeed] = useState(false);
@@ -93,8 +98,8 @@ function SettingsContent() {
   } | null>(null);
 
   useEffect(() => {
-    setProvider(selectedInstitution.defaultFeedProvider);
-  }, [selectedInstitution.defaultFeedProvider]);
+    setProvider(normalizedDefaultProvider);
+  }, [normalizedDefaultProvider]);
 
   // .ics upload preview
   const [icsContent, setIcsContent] = useState<string | null>(null);
@@ -502,8 +507,6 @@ function SettingsContent() {
                 <option value="sisu_calendar">Sisu Calendar</option>
                 <option value="timeedit">TimeEdit</option>
                 <option value="moodle">Moodle / LMS</option>
-                <option value="uef_lukkarikone">UEF Lukkarikone</option>
-                <option value="uef_moodle">UEF Moodle / eLearn</option>
                 <option value="generic_ics">Generic iCal (.ics)</option>
               </select>
               <input
@@ -607,11 +610,11 @@ function SettingsContent() {
           <section className="bento-card border-warning/35 bg-warning-bg/40 p-6">
             <div className="flex items-center gap-2 text-sm font-bold text-warning">
               <Sparkles className="h-4 w-4" />
-              UEF Joensuu Demonstration Data
+              Sample Demo Semester
             </div>
             <p className="mt-1.5 text-xs text-text-secondary">
-              Explore or reset the realistic Sustainable Forest Bioeconomy (SuFoBe) + Data Science
-              Autumn 2026 sample semester.
+              Explore or reset the sample major + minor semester with live timetable clashes, campus
+              travel warnings, and exercise group options.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {isDemoActive ? (
@@ -630,7 +633,7 @@ function SettingsContent() {
                   className="btn-primary text-xs"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  Load Joensuu Demo Data
+                  Load Demo Data
                 </button>
               )}
             </div>
