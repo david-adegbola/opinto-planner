@@ -124,19 +124,39 @@ function TimetableContent() {
 
   const lastSync = feeds.find((f) => f.lastSyncedAt)?.lastSyncedAt ?? null;
 
-  function blockStyles(session: TeachingSession) {
+  function getBlockTheme(session: TeachingSession): {
+    surface: string;
+    bar: string;
+    titleColor: string;
+  } {
     const conflict = conflictSessionMeta.get(session.id);
     if (conflict) {
       if (conflict.isTravel) {
-        return "border-l-[3.5px] border-warning bg-warning-bg text-text-primary";
+        return {
+          surface: "border border-warning/30 bg-warning-bg/95 text-text-primary",
+          bar: "bg-warning",
+          titleColor: "text-warning",
+        };
       }
-      return "border-l-[3.5px] border-critical bg-critical-bg text-text-primary";
+      return {
+        surface: "border border-critical/25 bg-critical-bg/95 text-text-primary",
+        bar: "bg-critical",
+        titleColor: "text-critical",
+      };
     }
     const course = coursesById.get(session.courseId);
     if (course?.role === "minor") {
-      return "border-l-[3.5px] border-minor-accent bg-minor-bg text-text-primary";
+      return {
+        surface: "border border-minor-accent/20 bg-minor-bg/95 text-text-primary",
+        bar: "bg-minor-accent",
+        titleColor: "text-minor-accent",
+      };
     }
-    return "border-l-[3.5px] border-major-accent bg-major-bg text-text-primary";
+    return {
+      surface: "border border-major-accent/20 bg-major-bg/95 text-text-primary",
+      bar: "bg-major-accent",
+      titleColor: "text-major-accent",
+    };
   }
 
   return (
@@ -291,28 +311,33 @@ function TimetableContent() {
                 (sessionsByDay.get(weekDays[mobileDayIdx]!) ?? []).map((s) => {
                   const course = coursesById.get(s.courseId);
                   const conflict = conflictSessionMeta.get(s.id);
+                  const theme = getBlockTheme(s);
                   return (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => setSelectedSession(s)}
-                      className={`w-full rounded-[14px] p-3.5 text-left shadow-sm ${blockStyles(s)}`}
+                      className={`relative w-full rounded-[10px] py-3 pl-4 pr-3.5 text-left transition hover:brightness-[0.98] ${theme.surface}`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute bottom-2 left-1.5 top-2 w-[3px] rounded-full ${theme.bar}`}
+                      />
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-metric text-xs font-bold">
+                        <span className={`font-metric text-xs font-semibold ${theme.titleColor}`}>
                           {formatTimeRange(s.startAt, s.endAt)}
                         </span>
                         {conflict && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-critical">
-                            <AlertTriangle className="h-3 w-3" />
+                            <AlertTriangle aria-hidden="true" className="h-3 w-3" />
                             Conflict
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 text-sm font-bold">
+                      <div className="mt-1 text-sm font-semibold text-text-primary">
                         {course?.code} · {s.title}
                       </div>
-                      <div className="mt-1 text-xs text-text-secondary">
+                      <div className="mt-0.5 text-xs text-text-secondary">
                         {[s.building, s.room].filter(Boolean).join(" ") || s.campus}
                       </div>
                     </button>
@@ -385,6 +410,8 @@ function TimetableContent() {
                             Date.parse(other.endAt) > Date.parse(session.startAt),
                         );
 
+                        const theme = getBlockTheme(session);
+
                         return (
                           <button
                             key={session.id}
@@ -393,22 +420,27 @@ function TimetableContent() {
                             style={{
                               top: `${top + 2}px`,
                               height: `${height - 4}px`,
-                              left: overlapsPrev ? "48%" : "6px",
-                              right: "6px",
+                              left: overlapsPrev ? "48%" : "5px",
+                              right: "5px",
                             }}
-                            className={`absolute z-10 overflow-hidden rounded-[12px] p-2 text-left shadow-sm transition hover:z-20 hover:shadow-md ${blockStyles(
-                              session,
-                            )}`}
+                            className={`absolute z-10 flex flex-col items-stretch justify-start overflow-hidden rounded-[8px] py-1.5 pl-3 pr-2 text-left ring-1 ring-surface transition hover:z-20 hover:shadow-md ${theme.surface}`}
                           >
+                            <span
+                              aria-hidden="true"
+                              className={`pointer-events-none absolute bottom-1.5 left-1 top-1.5 w-[3px] rounded-full ${theme.bar}`}
+                            />
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-metric truncate text-[10px] font-bold">
+                              <span className={`font-metric truncate text-[10px] font-semibold ${theme.titleColor}`}>
                                 {formatTimeRange(session.startAt, session.endAt)}
                               </span>
                               {conflict && (
-                                <AlertTriangle className="h-3 w-3 shrink-0 text-critical" />
+                                <AlertTriangle
+                                  aria-hidden="true"
+                                  className="h-3 w-3 shrink-0 text-critical"
+                                />
                               )}
                             </div>
-                            <div className="mt-0.5 truncate text-xs font-bold">
+                            <div className="mt-0.5 truncate text-xs font-semibold text-text-primary">
                               {course?.code ?? ""} {session.title}
                             </div>
                             {height >= 54 && (
@@ -451,18 +483,23 @@ function TimetableContent() {
                     {formatShortDate(`${dateKey}T12:00:00Z`)}
                   </div>
                   <div className="mt-1.5 space-y-1">
-                    {items.slice(0, 3).map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => setSelectedSession(s)}
-                        className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-semibold ${blockStyles(
-                          s,
-                        )}`}
-                      >
-                        {formatTimeRange(s.startAt, s.endAt).slice(0, 5)} {s.title}
-                      </button>
-                    ))}
+                    {items.slice(0, 3).map((s) => {
+                      const theme = getBlockTheme(s);
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setSelectedSession(s)}
+                          className={`relative block w-full truncate rounded-[6px] py-0.5 pl-2.5 pr-1.5 text-left text-[10px] font-semibold ${theme.surface}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[2.5px] rounded-full ${theme.bar}`}
+                          />
+                          {formatTimeRange(s.startAt, s.endAt).slice(0, 5)} {s.title}
+                        </button>
+                      );
+                    })}
                     {items.length > 3 && (
                       <div className="text-[10px] font-semibold text-text-secondary">
                         +{items.length - 3} more
