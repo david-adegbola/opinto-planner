@@ -14,9 +14,9 @@ import {
   CheckCircle2,
   Link2,
   Sparkles,
-  Trees,
   Upload,
 } from "lucide-react";
+import { OpintoMark } from "@/components/OpintoMark";
 import { api } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
 import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/InstitutionPicker";
@@ -131,7 +131,7 @@ export default function OnboardingPage() {
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-sidebar text-[#CBE0D2]">
-              <Trees className="h-4 w-4" />
+              <OpintoMark className="h-4 w-4" />
             </div>
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">

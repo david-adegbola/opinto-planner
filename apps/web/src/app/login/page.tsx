@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Lock, ShieldCheck, Sparkles, Trees } from "lucide-react";
+import { ArrowRight, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { OpintoMark } from "@/components/OpintoMark";
 import { api } from "@/lib/api";
 import { usePlanner } from "@/components/PlannerProvider";
 import { LegalFooterLinks } from "@/components/CookieConsent";
@@ -54,7 +55,7 @@ export default function LoginPage() {
         <div className="flex flex-col justify-between bg-sidebar p-8 text-text-on-dark lg:col-span-5 lg:p-10">
           <div>
             <div className="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#CBE0D2]">
-              <Trees className="h-4 w-4" />
+              <OpintoMark className="h-4 w-4" />
               Opinto Planner · 35 Finnish HEIs
             </div>
             <h1 className="mt-6 font-display text-3xl font-semibold leading-tight text-white lg:text-[34px] lg:leading-[42px]">

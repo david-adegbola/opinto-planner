@@ -3,7 +3,8 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, KeyRound, Trees } from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound } from "lucide-react";
+import { OpintoMark } from "@/components/OpintoMark";
 import { api } from "@/lib/api";
 import { LegalFooterLinks } from "@/components/CookieConsent";
 
@@ -61,7 +62,7 @@ function ResetPasswordForm() {
     <div className="bento-card-xl w-full max-w-md bg-surface p-8 sm:p-10">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-sidebar text-[#CBE0D2]">
-          <Trees className="h-5 w-5" />
+          <OpintoMark className="h-5 w-5" />
         </div>
         <div>
           <div className="font-display text-lg font-semibold leading-tight text-text-primary">

@@ -17,9 +17,9 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
-  Trees,
   X,
 } from "lucide-react";
+import { OpintoMark } from "@/components/OpintoMark";
 import {
   getInstitutionById,
   normalizeFinnishLocationKey,
@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Brand Mark */}
           <Link href="/" className="flex items-center gap-3 px-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/12 text-[#CBE0D2]">
-              <Trees className="h-5 w-5" />
+              <OpintoMark className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="font-display text-lg font-semibold leading-tight text-white">
@@ -217,7 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border-default bg-canvas/90 px-4 py-3 backdrop-blur lg:hidden">
           <Link href="/" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-sidebar text-[#CBE0D2]">
-              <Trees className="h-4 w-4" />
+              <OpintoMark className="h-4 w-4" />
             </div>
             <span className="font-display text-base font-semibold text-text-primary">
               Opinto Planner

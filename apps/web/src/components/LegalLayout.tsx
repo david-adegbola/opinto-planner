@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Cookie, FileText, Scale, ShieldCheck, Trees } from "lucide-react";
+import { ArrowLeft, Cookie, FileText, Scale, ShieldCheck } from "lucide-react";
+import { OpintoMark } from "@/components/OpintoMark";
 import { useCookieConsent } from "@/components/CookieConsent";
 
 export interface LegalTocItem {
@@ -46,7 +47,7 @@ export function LegalLayout({
               className="flex items-center gap-2.5 text-text-primary transition hover:opacity-85"
             >
               <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-sidebar text-[#CBE0D2]">
-                <Trees className="h-4 w-4" />
+                <OpintoMark className="h-4 w-4" />
               </div>
               <div>
                 <div className="font-display text-base font-semibold leading-tight">
