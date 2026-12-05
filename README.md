@@ -80,14 +80,14 @@ make migrate
 make seed
 ```
 
-- **Web App:** http://localhost:3000 *(click **Try Live Demo**, or sign into dev admin `admin@opinto.fi` / `OpintoAdmin2026!`)*
+- **Web App:** http://localhost:3000 *(click **Try Live Demo**, or sign into the local-only dev admin `admin@opinto.fi` / `OpintoAdmin2026!`; these demo/admin controls are disabled in production)*
 - **API Health:** http://localhost:4000/health
 
 ### Verification Commands (All Inside Docker)
 ```sh
 make typecheck   # TypeScript check across all 7 workspace packages
 make lint        # ESLint across all 7 workspace packages
-make test        # 38 Vitest unit & integration tests (domain, engine, connectors, api, worker)
+make test        # Vitest unit & integration tests (domain, engine, connectors, api, worker)
 make test-e2e    # 7 containerised Playwright E2E tests (Desktop 1440px + Mobile 390px)
 ```
 

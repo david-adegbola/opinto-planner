@@ -21,6 +21,7 @@ test:
 	$(COMPOSE) exec api pnpm -r test
 
 test-e2e:
+	$(COMPOSE) exec api pnpm --filter @uef-planner/db seed
 	$(COMPOSE) --profile e2e run --rm playwright sh -c "cd /app/apps/web && ./node_modules/.bin/playwright test"
 
 lint:

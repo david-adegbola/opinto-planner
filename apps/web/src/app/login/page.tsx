@@ -89,25 +89,30 @@ export default function LoginPage() {
           <div className="mx-auto w-full max-w-md">
             <h2 className="font-display text-2xl font-semibold text-text-primary">Welcome back</h2>
             <p className="mt-1.5 text-sm text-text-secondary">
-              Sign in to your planner account or explore immediately with the live demo.
+              {process.env.NODE_ENV === "production"
+                ? "Sign in to your planner account."
+                : "Sign in to your planner account or explore immediately with the live demo."}
             </p>
 
-            {/* One-Click Demo CTA */}
-            <button
-              type="button"
-              disabled={demoLoading}
-              onClick={() => void handleDemoLogin()}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-warning/35 bg-warning-bg px-4 py-3 text-sm font-semibold text-warning transition hover:opacity-90 disabled:opacity-50"
-            >
-              <Sparkles className="h-4 w-4" />
-              {demoLoading ? "Loading Demo…" : "Try Live Demo"}
-            </button>
+            {process.env.NODE_ENV !== "production" && (
+              <>
+                <button
+                  type="button"
+                  disabled={demoLoading}
+                  onClick={() => void handleDemoLogin()}
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-[14px] border border-warning/35 bg-warning-bg px-4 py-3 text-sm font-semibold text-warning transition hover:opacity-90 disabled:opacity-50"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {demoLoading ? "Loading Demo…" : "Try Live Demo"}
+                </button>
 
-            <div className="my-6 flex items-center gap-3 text-xs text-text-secondary">
-              <div className="h-px flex-1 bg-border-default" />
-              <span>or sign in with email</span>
-              <div className="h-px flex-1 bg-border-default" />
-            </div>
+                <div className="my-6 flex items-center gap-3 text-xs text-text-secondary">
+                  <div className="h-px flex-1 bg-border-default" />
+                  <span>or sign in with email</span>
+                  <div className="h-px flex-1 bg-border-default" />
+                </div>
+              </>
+            )}
 
             {error && (
               <div

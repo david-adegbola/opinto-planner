@@ -58,3 +58,4 @@
 - [x] Implement RBAC-protected Admin API & 4-tab `/admin` dashboard (Overview & Analytics, Users & Registrations, Content Management, Platform Monitoring & Audit Log)
 - [x] Implement comprehensive EU GDPR + Finnish law pages (`/legal/privacy`, `/legal/terms`, `/legal/cookies`)
 - [x] Implement zero-dark-pattern GDPR Cookie Consent banner & Preferences modal (`CookieConsent.tsx`) + Playwright E2E Test #7 & production Docker verification
+- [x] Harden demo/admin provisioning, disable demo endpoints in production, pin SSRF-validated DNS addresses, validate deployment image tags, and refresh Playwright locators

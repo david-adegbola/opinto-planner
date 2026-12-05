@@ -8,6 +8,7 @@ export interface ApiConfig {
   redisUrl: string;
   databaseUrl: string;
   enableRateLimit: boolean;
+  enableDemoMode: boolean;
 }
 
 export function resolveFeedEncryptionKey(rawKey?: string): string {
@@ -38,5 +39,6 @@ export function loadApiConfig(): ApiConfig {
       process.env["DATABASE_URL"] ??
       "postgresql://uef_planner:uef_planner_dev@postgres:5432/uef_planner",
     enableRateLimit: process.env["NODE_ENV"] !== "test",
+    enableDemoMode: process.env["NODE_ENV"] !== "production",
   };
 }

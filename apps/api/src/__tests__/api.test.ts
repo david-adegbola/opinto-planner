@@ -10,6 +10,7 @@ import {
   platformAnnouncements,
   runMigrations,
   seedDemoData,
+  seedLocalAdmin,
   teachingGroups,
   teachingSessions,
   users,
@@ -67,6 +68,27 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: "ok", service: "api" });
+  });
+
+  it("does not expose demo endpoints when demo mode is disabled", async () => {
+    const productionApp = await buildApp({
+      db,
+      config: {
+        enableDemoMode: false,
+        enableRateLimit: false,
+        cookieSecure: true,
+        feedEncryptionKeyHex: crypto.randomBytes(32).toString("hex"),
+      },
+    });
+
+    try {
+      const login = await productionApp.inject({ method: "POST", url: "/api/demo/login" });
+      const reset = await productionApp.inject({ method: "POST", url: "/api/demo/reset" });
+      expect(login.statusCode).toBe(404);
+      expect(reset.statusCode).toBe(404);
+    } finally {
+      await productionApp.close();
+    }
   });
 
   it("returns only public released SemVer versions on GET /api/releases", async () => {
@@ -726,8 +748,68 @@ describe("apps/api — Auth, Tenant Isolation, Masked Feeds & Deterministic Conf
     expect(meAfterDelete.statusCode).toBe(401);
   });
 
+  it("does not promote an account matching the local admin email during demo login or reset", async () => {
+    const [existingAccount] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, ADMIN_SEED_EMAIL))
+      .limit(1);
+
+    if (!existingAccount) {
+      const registration = await app.inject({
+        method: "POST",
+        url: "/api/auth/register",
+        payload: {
+          email: ADMIN_SEED_EMAIL,
+          password: "StudentPassword123!",
+          displayName: "Admin Email Student",
+        },
+      });
+      expect(registration.statusCode).toBe(201);
+    }
+
+    const [account] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, ADMIN_SEED_EMAIL))
+      .limit(1);
+    expect(account).toBeDefined();
+    await db.update(users).set({ role: "student" }).where(eq(users.email, ADMIN_SEED_EMAIL));
+
+    try {
+      await seedDemoData();
+      const login = await app.inject({ method: "POST", url: "/api/demo/login" });
+      expect(login.statusCode).toBe(200);
+      const demoCookie = extractCookieHeader(login.headers["set-cookie"]);
+
+      const reset = await app.inject({
+        method: "POST",
+        url: "/api/demo/reset",
+        headers: { cookie: demoCookie },
+      });
+      expect(reset.statusCode).toBe(200);
+
+      const [afterDemoOperations] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, ADMIN_SEED_EMAIL))
+        .limit(1);
+      expect(afterDemoOperations?.role).toBe("student");
+    } finally {
+      if (existingAccount) {
+        await db
+          .update(users)
+          .set({ role: existingAccount.role })
+          .where(eq(users.email, ADMIN_SEED_EMAIL));
+      } else {
+        await db.delete(users).where(eq(users.email, ADMIN_SEED_EMAIL));
+      }
+    }
+  });
+
   it("enforces admin RBAC, overview metrics, user management, activity logs, and announcement CRUD", async () => {
     await seedDemoData();
+    await seedLocalAdmin();
 
     const suffix = crypto.randomBytes(4).toString("hex");
     const studentEmail = `student.${suffix}@uef.example`;

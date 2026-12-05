@@ -827,65 +827,67 @@ export async function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesD
     };
   });
 
-  app.post("/api/demo/login", async (request, reply) => {
-    let rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
+  if (config.enableDemoMode) {
+    app.post("/api/demo/login", async (request, reply) => {
+      let rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
 
-    if (rows.length === 0) {
+      if (rows.length === 0) {
+        await seedDemoData(config.databaseUrl);
+        rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
+      }
+
+      const demoUser = rows[0];
+      if (!demoUser) {
+        return reply
+          .code(500)
+          .send({ error: "DemoSeedError", message: "Failed to initialize demo account." });
+      }
+
+      const now = new Date();
+      const [updatedDemo] = await db
+        .update(users)
+        .set({ lastLoginAt: now })
+        .where(eq(users.id, demoUser.id))
+        .returning();
+
+      await createSessionForUser(
+        db,
+        demoUser.id,
+        reply,
+        config.cookieSecure,
+        extractRequestMeta(request),
+      );
+      return reply.send({ user: toAuthenticatedUser(updatedDemo ?? demoUser) });
+    });
+
+    app.post("/api/demo/reset", { preHandler: requireAuth }, async (request, reply) => {
+      if (request.authUser?.email !== DEMO_USER_EMAIL) {
+        return reply.code(403).send({
+          error: "Forbidden",
+          message: "Only the demo account can reset demonstration data.",
+        });
+      }
+
       await seedDemoData(config.databaseUrl);
-      rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
-    }
 
-    const demoUser = rows[0];
-    if (!demoUser) {
-      return reply
-        .code(500)
-        .send({ error: "DemoSeedError", message: "Failed to initialize demo account." });
-    }
+      const rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
 
-    const now = new Date();
-    const [updatedDemo] = await db
-      .update(users)
-      .set({ lastLoginAt: now })
-      .where(eq(users.id, demoUser.id))
-      .returning();
+      const demoUser = rows[0];
+      if (!demoUser) {
+        return reply
+          .code(500)
+          .send({ error: "DemoResetError", message: "Failed to re-seed demo account." });
+      }
 
-    await createSessionForUser(
-      db,
-      demoUser.id,
-      reply,
-      config.cookieSecure,
-      extractRequestMeta(request),
-    );
-    return reply.send({ user: toAuthenticatedUser(updatedDemo ?? demoUser) });
-  });
-
-  app.post("/api/demo/reset", { preHandler: requireAuth }, async (request, reply) => {
-    if (request.authUser?.email !== DEMO_USER_EMAIL) {
-      return reply.code(403).send({
-        error: "Forbidden",
-        message: "Only the demo account can reset demonstration data.",
-      });
-    }
-
-    await seedDemoData(config.databaseUrl);
-
-    const rows = await db.select().from(users).where(eq(users.email, DEMO_USER_EMAIL)).limit(1);
-
-    const demoUser = rows[0];
-    if (!demoUser) {
-      return reply
-        .code(500)
-        .send({ error: "DemoResetError", message: "Failed to re-seed demo account." });
-    }
-
-    // Re-issue session cookie because seedDemoData recreates the demo user row
-    await createSessionForUser(
-      db,
-      demoUser.id,
-      reply,
-      config.cookieSecure,
-      extractRequestMeta(request),
-    );
-    return reply.send({ ok: true, user: toAuthenticatedUser(demoUser) });
-  });
+      // Re-issue session cookie because seedDemoData recreates the demo user row
+      await createSessionForUser(
+        db,
+        demoUser.id,
+        reply,
+        config.cookieSecure,
+        extractRequestMeta(request),
+      );
+      return reply.send({ ok: true, user: toAuthenticatedUser(demoUser) });
+    });
+  }
 }

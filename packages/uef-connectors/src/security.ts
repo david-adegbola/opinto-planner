@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
+import { Agent, request as httpsRequest } from "node:https";
 import net from "node:net";
+import { Readable } from "node:stream";
 
 export class FeedSecurityError extends Error {
   readonly code: string;
@@ -16,6 +18,12 @@ export type DnsLookupFn = (hostname: string) => Promise<Array<{ address: string;
 
 export interface ValidateFeedUrlOptions {
   lookup?: DnsLookupFn;
+}
+
+interface ResolvedFeedUrl {
+  url: URL;
+  address: string;
+  family: number;
 }
 
 const DEFAULT_LOOKUP: DnsLookupFn = async (hostname) => {
@@ -214,16 +222,16 @@ export function validateFeedUrlSyntax(urlString: string): URL {
  * Validates that a feed URL uses HTTPS and does not resolve to any private,
  * loopback, link-local, metadata, or reserved IP address (SSRF guard).
  */
-export async function validateFeedUrl(
+async function resolveFeedUrl(
   urlString: string,
   options?: ValidateFeedUrlOptions,
-): Promise<URL> {
+): Promise<ResolvedFeedUrl> {
   const parsed = validateFeedUrlSyntax(urlString);
   const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
 
   if (net.isIP(hostname) !== 0) {
     // Already verified not private/reserved in validateFeedUrlSyntax
-    return parsed;
+    return { url: parsed, address: hostname, family: net.isIP(hostname) };
   }
 
   const lookup = options?.lookup ?? DEFAULT_LOOKUP;
@@ -253,7 +261,21 @@ export async function validateFeedUrl(
     }
   }
 
-  return parsed;
+  const firstAddress = addresses[0];
+  if (!firstAddress) {
+    throw new FeedSecurityError(
+      "DNS_NO_RECORDS",
+      `Hostname "${hostname}" returned no DNS records.`,
+    );
+  }
+  return { url: parsed, address: firstAddress.address, family: firstAddress.family };
+}
+
+export async function validateFeedUrl(
+  urlString: string,
+  options?: ValidateFeedUrlOptions,
+): Promise<URL> {
+  return (await resolveFeedUrl(urlString, options)).url;
 }
 
 export interface FetchIcsOptions {
@@ -261,7 +283,69 @@ export interface FetchIcsOptions {
   maxBytes?: number;
   maxRedirects?: number;
   lookup?: DnsLookupFn;
-  fetchImpl?: typeof fetch;
+  requestImpl?: (
+    url: URL,
+    address: string,
+    family: number,
+    signal: AbortSignal,
+  ) => Promise<Response>;
+}
+
+function createPinnedAgent(address: string, family: number): Agent {
+  return new Agent({
+    lookup: (_hostname, _options, callback) => callback(null, address, family),
+  });
+}
+
+function requestPinned(
+  url: URL,
+  address: string,
+  family: number,
+  signal: AbortSignal,
+): Promise<Response> {
+  const agent = createPinnedAgent(address, family);
+  return new Promise((resolve, reject) => {
+    const request = httpsRequest(
+      url,
+      {
+        method: "GET",
+        agent,
+        signal,
+        headers: {
+          Accept: "text/calendar, text/plain;q=0.9, */*;q=0.1",
+          "User-Agent": "UEF-Course-Planner/0.1 (+https://uef.fi)",
+        },
+      },
+      (incoming) => {
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(incoming.headers)) {
+          if (Array.isArray(value)) {
+            for (const item of value) headers.append(name, item);
+          } else if (value !== undefined) {
+            headers.append(name, value);
+          }
+        }
+        const status = incoming.statusCode ?? 502;
+        const body =
+          status === 204 || status === 304
+            ? null
+            : (Readable.toWeb(incoming) as ReadableStream<Uint8Array>);
+        incoming.once("close", () => agent.destroy());
+        resolve(
+          new Response(body, {
+            status,
+            statusText: incoming.statusMessage,
+            headers,
+          }),
+        );
+      },
+    );
+    request.once("error", (error) => {
+      agent.destroy();
+      reject(error);
+    });
+    request.end();
+  });
 }
 
 /**
@@ -275,27 +359,24 @@ export async function fetchIcsSafely(
   const timeoutMs = options?.timeoutMs ?? Number(process.env["FEED_FETCH_TIMEOUT_MS"] ?? 10_000);
   const maxBytes = options?.maxBytes ?? Number(process.env["FEED_MAX_BYTES"] ?? 5 * 1024 * 1024);
   const maxRedirects = options?.maxRedirects ?? 3;
-  const fetchImpl = options?.fetchImpl ?? fetch;
+  const requestImpl = options?.requestImpl ?? requestPinned;
 
   let currentUrl = urlString;
 
   for (let redirectCount = 0; redirectCount <= maxRedirects; redirectCount++) {
-    const validatedUrl = await validateFeedUrl(currentUrl, { lookup: options?.lookup });
+    const resolved = await resolveFeedUrl(currentUrl, { lookup: options?.lookup });
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     let response: Response;
     try {
-      response = await fetchImpl(validatedUrl.toString(), {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: {
-          Accept: "text/calendar, text/plain;q=0.9, */*;q=0.1",
-          "User-Agent": "UEF-Course-Planner/0.1 (+https://uef.fi)",
-        },
-      });
+      response = await requestImpl(
+        resolved.url,
+        resolved.address,
+        resolved.family,
+        controller.signal,
+      );
     } catch (err) {
       clearTimeout(timer);
       if (err instanceof Error && err.name === "AbortError") {
@@ -308,23 +389,27 @@ export async function fetchIcsSafely(
       clearTimeout(timer);
       const location = response.headers.get("location");
       if (!location) {
+        await response.body?.cancel();
         throw new FeedSecurityError(
           "INVALID_REDIRECT",
           "Redirect response missing Location header.",
         );
       }
       if (redirectCount === maxRedirects) {
+        await response.body?.cancel();
         throw new FeedSecurityError(
           "TOO_MANY_REDIRECTS",
           `Exceeded max redirects (${maxRedirects}).`,
         );
       }
-      currentUrl = new URL(location, validatedUrl).toString();
+      await response.body?.cancel();
+      currentUrl = new URL(location, resolved.url).toString();
       continue;
     }
 
     if (!response.ok) {
       clearTimeout(timer);
+      await response.body?.cancel();
       throw new FeedSecurityError(
         "FETCH_HTTP_ERROR",
         `Feed returned HTTP ${response.status} ${response.statusText}.`,
@@ -336,6 +421,7 @@ export async function fetchIcsSafely(
       const declaredSize = Number(contentLengthHeader);
       if (Number.isFinite(declaredSize) && declaredSize > maxBytes) {
         clearTimeout(timer);
+        await response.body?.cancel();
         throw new FeedSecurityError(
           "RESPONSE_TOO_LARGE",
           `Feed Content-Length (${declaredSize} bytes) exceeds limit (${maxBytes} bytes).`,

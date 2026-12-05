@@ -160,14 +160,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <p className="mt-1 text-xs leading-relaxed text-white/75">
                 Exploring a sample major + minor semester.
               </p>
-              <button
-                type="button"
-                onClick={() => void resetDemoMode()}
-                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-white/12 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset Demo Data
-              </button>
+              {process.env.NODE_ENV !== "production" && (
+                <button
+                  type="button"
+                  onClick={() => void resetDemoMode()}
+                  className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-white/12 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset Demo Data
+                </button>
+              )}
             </div>
           )}
 
@@ -259,14 +261,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {isDemoActive && (
           <div className="flex items-center justify-between gap-2 border-b border-warning/25 bg-warning-bg/70 px-4 py-2 text-xs lg:hidden">
             <DemoDataBadge compact />
-            <button
-              type="button"
-              onClick={() => void resetDemoMode()}
-              className="inline-flex items-center gap-1 rounded-lg border border-warning/35 bg-surface px-2.5 py-1 text-[11px] font-semibold text-warning"
-            >
-              <RotateCcw aria-hidden="true" className="h-3 w-3" />
-              Reset Demo
-            </button>
+            {process.env.NODE_ENV !== "production" && (
+              <button
+                type="button"
+                onClick={() => void resetDemoMode()}
+                className="inline-flex items-center gap-1 rounded-lg border border-warning/35 bg-surface px-2.5 py-1 text-[11px] font-semibold text-warning"
+              >
+                <RotateCcw aria-hidden="true" className="h-3 w-3" />
+                Reset Demo
+              </button>
+            )}
           </div>
         )}
 

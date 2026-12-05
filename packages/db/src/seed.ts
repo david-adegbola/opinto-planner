@@ -76,6 +76,10 @@ function autumn2026Offset(dateStr: string): "+03:00" | "+02:00" {
 }
 
 export async function seedDemoData(connectionString?: string): Promise<void> {
+  if (process.env["NODE_ENV"] === "production") {
+    throw new Error("Demo data seeding is disabled in production.");
+  }
+
   const { db, pool } = createDb(connectionString ? createDbPool(connectionString) : undefined);
 
   try {
@@ -696,49 +700,6 @@ export async function seedDemoData(connectionString?: string): Promise<void> {
       isRead: false,
     });
 
-    // Idempotently seed default local dev admin user
-    const adminPassword = process.env["ADMIN_SEED_PASSWORD"] ?? DEFAULT_ADMIN_SEED_PASSWORD;
-    const existingAdminRows = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, ADMIN_SEED_EMAIL))
-      .limit(1);
-
-    let adminUser = existingAdminRows[0];
-    if (!adminUser) {
-      const adminPasswordHash = await hashSeedPassword(adminPassword);
-      const [insertedAdmin] = await db
-        .insert(users)
-        .values({
-          email: ADMIN_SEED_EMAIL,
-          passwordHash: adminPasswordHash,
-          displayName: "Opinto Platform Admin",
-          role: "admin",
-          accountStatus: "active",
-          emailVerifiedAt: new Date(),
-          homeInstitutionId: "uef",
-          homeCampus: "joensuu",
-        })
-        .returning();
-      adminUser = insertedAdmin;
-    } else if (
-      adminUser.role !== "admin" ||
-      adminUser.accountStatus !== "active" ||
-      !adminUser.emailVerifiedAt
-    ) {
-      const [updatedAdmin] = await db
-        .update(users)
-        .set({
-          role: "admin",
-          accountStatus: "active",
-          emailVerifiedAt: adminUser.emailVerifiedAt ?? new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, adminUser.id))
-        .returning();
-      adminUser = updatedAdmin ?? adminUser;
-    }
-
     // Idempotently seed 1 active welcome announcement
     const existingAnnouncements = await db
       .select({ id: platformAnnouncements.id })
@@ -752,21 +713,67 @@ export async function seedDemoData(connectionString?: string): Promise<void> {
         body: "Connect your Peppi/Lukkarikone, Sisu, TimeEdit, or Moodle calendar feeds to detect timetable overlaps and compare conflict-free scenarios across all 35 Finnish higher education institutions.",
         severity: "info",
         isActive: true,
-        createdByUserId: adminUser?.id ?? null,
+        createdByUserId: null,
       });
     }
 
     console.log(
-      `[@uef-planner/db] Seeded demo user (${DEMO_USER_EMAIL}), admin (${ADMIN_SEED_EMAIL}), 6 courses (30 ECTS), ${sessionsToInsert.length} sessions, 2 scenarios, and welcome announcement.`,
+      `[@uef-planner/db] Seeded demo user (${DEMO_USER_EMAIL}), 6 courses (30 ECTS), ${sessionsToInsert.length} sessions, 2 scenarios, and welcome announcement.`,
     );
   } finally {
     await pool.end();
   }
 }
 
+export async function seedLocalAdmin(connectionString?: string): Promise<void> {
+  if (process.env["NODE_ENV"] === "production") {
+    throw new Error("Local administrator seeding is disabled in production.");
+  }
+
+  const { db, pool } = createDb(connectionString ? createDbPool(connectionString) : undefined);
+
+  try {
+    const existingAdmin = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, ADMIN_SEED_EMAIL))
+      .limit(1);
+
+    if (existingAdmin[0]) {
+      if (
+        existingAdmin[0].role !== "admin" ||
+        existingAdmin[0].accountStatus !== "active" ||
+        !existingAdmin[0].emailVerifiedAt
+      ) {
+        throw new Error(
+          `Refusing to promote existing account "${ADMIN_SEED_EMAIL}" to administrator.`,
+        );
+      }
+      return;
+    }
+
+    const adminPassword = process.env["ADMIN_SEED_PASSWORD"] ?? DEFAULT_ADMIN_SEED_PASSWORD;
+    const passwordHash = await hashSeedPassword(adminPassword);
+    await db.insert(users).values({
+      email: ADMIN_SEED_EMAIL,
+      passwordHash,
+      displayName: "Opinto Platform Admin",
+      role: "admin",
+      accountStatus: "active",
+      emailVerifiedAt: new Date(),
+      homeInstitutionId: "uef",
+      homeCampus: "joensuu",
+    });
+  } finally {
+    await pool.end();
+  }
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  seedDemoData().catch((err) => {
-    console.error("[@uef-planner/db] Seed failed:", err);
-    process.exit(1);
-  });
+  seedDemoData()
+    .then(() => seedLocalAdmin())
+    .catch((err) => {
+      console.error("[@uef-planner/db] Seed failed:", err);
+      process.exit(1);
+    });
 }

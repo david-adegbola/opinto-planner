@@ -12,6 +12,7 @@ import {
   detectInstitutionFromUrl,
   encryptFeedUrl,
   extractCourseCode,
+  fetchIcsSafely,
   inferActivityType,
   isPrivateOrReservedIp,
   maskFeedUrl,
@@ -85,6 +86,22 @@ describe("packages/uef-connectors — Security (SSRF, AES-256-GCM, Masking)", ()
       lookup: async () => [{ address: "193.167.189.20", family: 4 }],
     });
     expect(valid.hostname).toBe("lukkarit.uef.fi");
+  });
+
+  it("uses the validated DNS address for the HTTPS connection", async () => {
+    const requestTargets: Array<{ hostname: string; address: string; family: number }> = [];
+    const ics = await fetchIcsSafely("https://feeds.example/calendar.ics", {
+      lookup: async () => [{ address: "193.167.189.20", family: 4 }],
+      requestImpl: async (url, address, family) => {
+        requestTargets.push({ hostname: url.hostname, address, family });
+        return new Response("BEGIN:VCALENDAR", { status: 200 });
+      },
+    });
+
+    expect(ics).toBe("BEGIN:VCALENDAR");
+    expect(requestTargets).toEqual([
+      { hostname: "feeds.example", address: "193.167.189.20", family: 4 },
+    ]);
   });
 });
 

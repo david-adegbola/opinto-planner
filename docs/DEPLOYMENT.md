@@ -56,6 +56,8 @@ Deployment follows: **Development → CI Verification → Staging → Acceptance
 - **Immutable Tagging:** Production images for `api`, `worker`, and `web` are published to GHCR tagged with `sha-<7-char-commit-sha>` (never mutable `:latest` in production).
 - **Staging Environment:** Automatically deploys verified `main` builds to the `staging` GitHub Environment and verifies `STAGING_API_HEALTH_URL`.
 - **Production Environment (Manual Approval Required):** Triggered via `workflow_dispatch` (`target_environment: production`) and gated by GitHub Environment `production` required reviewers. Never deploys unverified code.
+- **Safe Image Promotion:** The optional `image_tag` input accepts only `sha-` followed by 7–40 lowercase hexadecimal characters. Workflow inputs and environment values are passed through environment variables rather than interpolated into shell scripts.
+- **Demo/Admin Isolation:** Production disables demo login/reset endpoints and both demo/admin seed functions. The local seed command creates demo data and a separate local administrator; it never grants admin role to an existing account.
 - **Database Migrations:** Always run additive, backwards-compatible Drizzle SQL migrations before switching traffic to new containers; back up PostgreSQL before destructive schema changes.
 - **Health Checks & Verification:** Post-deployment health checks verify `api` (`/health`) and `web` availability before marking a release successful.
 - **Rollback Strategy:** Re-run `.github/workflows/deploy.yml` via `workflow_dispatch` with `image_tag` set to the last known good `sha-<commit>` tag (and restore DB snapshot only if a migration was non-backwards-compatible).

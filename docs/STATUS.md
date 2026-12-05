@@ -1,6 +1,6 @@
 # Project Status — Opinto Planner (Finnish Higher Education Course Planner)
 
-- **Last Updated:** 2026-12-04
+- **Last Updated:** 2026-12-05
 - **Current Phase:** Phases 0–7 Complete & Fully Verified Inside Docker (National Finnish HEI Platform + Complete Auth, RBAC Admin, Legal & GDPR Cookie Consent + Azure Container Apps CD)
 
 ## Completed
@@ -11,10 +11,11 @@
   - Complete auth & GDPR flows: `/login`, `/register` (Terms/Privacy consent), `/forgot-password` (non-enumerating), `/reset-password` (revokes all sessions), `/verify-email`, and `/settings` Account Security & GDPR (Change Password, Active Sessions + Revoke, Art. 15/20 JSON Data Export, Art. 17 Account Deletion).
   - Secure 4-tab `/admin` dashboard (`role === "admin"` enforced in API + UI): Overview & Analytics, Users & Registrations, Content Management (live announcements shown on `/`), and Platform Monitoring & Audit Log.
   - Comprehensive EU GDPR + Finnish law pages (`/legal/privacy`, `/legal/terms`, `/legal/cookies`) and zero-dark-pattern GDPR Cookie Consent banner & Preferences modal (`CookieConsent.tsx`).
+- **Security & QA follow-up:** Demo/admin provisioning is isolated and disabled in production, SSRF-validated DNS addresses are pinned per HTTPS request and redirect, deployment image tags are validated before use, and the seven Playwright tests use current UI selectors.
 
-## Verification Summary (All Passing Inside Docker)
+## Verification Summary (Inside Docker)
 - `make typecheck` — **PASS** (7/7 packages)
 - `make lint` — **PASS** (7/7 packages, 0 errors/warnings)
-- `make test` — **PASS** (**38/38** Vitest tests)
+- `make test` — **PASS** (**45/45** Vitest tests)
 - `make test-e2e` — **PASS** (**7/7** containerised Playwright E2E tests)
-- `docker build --target api / worker / web` — **PASS** (all 3 production images)
+- `make build` — **NOT VERIFIED** (Next.js build collided with the running dev server's shared `.next` output; production images were not rebuilt in this follow-up)

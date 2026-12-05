@@ -47,11 +47,18 @@ jobs:
 
       - name: Compute immutable SHA tag
         id: meta
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          IMAGE_TAG_INPUT: ${{ inputs.image_tag }}
         run: |
-          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          REPO_LOWER=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           echo "repo_lower=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
-          if [ -n "${{ inputs.image_tag }}" ]; then
-            echo "image_tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          if [ -n "$IMAGE_TAG_INPUT" ]; then
+            if [[ ! "$IMAGE_TAG_INPUT" =~ ^sha-[0-9a-f]{7,40}$ ]]; then
+              echo "image_tag must match sha- followed by 7 to 40 lowercase hex characters." >&2
+              exit 1
+            fi
+            echo "image_tag=${IMAGE_TAG_INPUT}" >> "$GITHUB_OUTPUT"
           else
             SHORT_SHA=$(git rev-parse --short=7 HEAD)
             echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
@@ -81,11 +88,12 @@ jobs:
 
       - name: Build and push api, worker, and web images
         if: steps.workspace.outputs.ready == 'true' && inputs.image_tag == ''
+        env:
+          REPO_LOWER: ${{ steps.meta.outputs.repo_lower }}
+          IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
         run: |
-          REPO_LOWER="${{ steps.meta.outputs.repo_lower }}"
-          TAG="${{ steps.meta.outputs.image_tag }}"
           for TARGET in api worker web; do
-            IMAGE="${REGISTRY}/${REPO_LOWER}-${TARGET}:${TAG}"
+            IMAGE="${REGISTRY}/${REPO_LOWER}-${TARGET}:${IMAGE_TAG}"
             docker buildx build \
               --target "$TARGET" \
               --tag "$IMAGE" \
@@ -129,8 +137,10 @@ jobs:
         if: steps.az_check.outputs.configured == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REPO_LOWER: ${{ needs.build-and-publish.outputs.repo_lower }}
+          IMAGE_TAG: ${{ needs.build-and-publish.outputs.image_tag }}
         run: |
-          API_IMAGE="${REGISTRY}/${{ needs.build-and-publish.outputs.repo_lower }}-api:${{ needs.build-and-publish.outputs.image_tag }}"
+          API_IMAGE="${REGISTRY}/${REPO_LOWER}-api:${IMAGE_TAG}"
           docker run --rm -e DATABASE_URL="$DATABASE_URL" "$API_IMAGE" pnpm --filter @uef-planner/db migrate
 
       - name: Azure Login
@@ -141,18 +151,24 @@ jobs:
 
       - name: Roll out api, worker, and web to Azure Container Apps (Staging)
         if: steps.az_check.outputs.configured == 'true'
+        env:
+          AZURE_RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          REPO_LOWER: ${{ needs.build-and-publish.outputs.repo_lower }}
+          IMAGE_TAG: ${{ needs.build-and-publish.outputs.image_tag }}
+          API_APP_NAME: ${{ vars.AZURE_API_APP_NAME || 'opinto-api-staging' }}
+          WORKER_APP_NAME: ${{ vars.AZURE_WORKER_APP_NAME || 'opinto-worker-staging' }}
+          WEB_APP_NAME: ${{ vars.AZURE_WEB_APP_NAME || 'opinto-web-staging' }}
         run: |
-          RG="${{ vars.AZURE_RESOURCE_GROUP }}"
-          REPO_LOWER="${{ needs.build-and-publish.outputs.repo_lower }}"
-          TAG="${{ needs.build-and-publish.outputs.image_tag }}"
-          az containerapp update --name "${{ vars.AZURE_API_APP_NAME || 'opinto-api-staging' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-api:${TAG}"
-          az containerapp update --name "${{ vars.AZURE_WORKER_APP_NAME || 'opinto-worker-staging' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-worker:${TAG}"
-          az containerapp update --name "${{ vars.AZURE_WEB_APP_NAME || 'opinto-web-staging' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-web:${TAG}"
+          az containerapp update --name "$API_APP_NAME" --resource-group "$AZURE_RG" --image "${REGISTRY}/${REPO_LOWER}-api:${IMAGE_TAG}"
+          az containerapp update --name "$WORKER_APP_NAME" --resource-group "$AZURE_RG" --image "${REGISTRY}/${REPO_LOWER}-worker:${IMAGE_TAG}"
+          az containerapp update --name "$WEB_APP_NAME" --resource-group "$AZURE_RG" --image "${REGISTRY}/${REPO_LOWER}-web:${IMAGE_TAG}"
 
       - name: Verify staging health check
         if: vars.STAGING_API_HEALTH_URL != ''
+        env:
+          HEALTH_URL: ${{ vars.STAGING_API_HEALTH_URL }}
         run: |
-          curl --fail --silent --show-error --retry 8 --retry-delay 5 "${{ vars.STAGING_API_HEALTH_URL }}"
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 -- "$HEALTH_URL"
 
   deploy-production:
     name: Deploy to Production (Azure Container Apps · Approval Required)
@@ -190,8 +206,10 @@ jobs:
       - name: Run additive Drizzle SQL migrations against Production PostgreSQL (Neon)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REPO_LOWER: ${{ needs.build-and-publish.outputs.repo_lower }}
+          IMAGE_TAG: ${{ needs.build-and-publish.outputs.image_tag }}
         run: |
-          API_IMAGE="${REGISTRY}/${{ needs.build-and-publish.outputs.repo_lower }}-api:${{ needs.build-and-publish.outputs.image_tag }}"
+          API_IMAGE="${REGISTRY}/${REPO_LOWER}-api:${IMAGE_TAG}"
           docker run --rm -e DATABASE_URL="$DATABASE_URL" "$API_IMAGE" pnpm --filter @uef-planner/db migrate
 
       - name: Azure Login
@@ -200,15 +218,21 @@ jobs:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Roll out api, worker, and web to Azure Container Apps (Production)
+        env:
+          AZURE_RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          REPO_LOWER: ${{ needs.build-and-publish.outputs.repo_lower }}
+          IMAGE_TAG: ${{ needs.build-and-publish.outputs.image_tag }}
+          API_APP_NAME: ${{ vars.AZURE_API_APP_NAME || 'opinto-api-prod' }}
+          WORKER_APP_NAME: ${{ vars.AZURE_WORKER_APP_NAME || 'opinto-worker-prod' }}
+          WEB_APP_NAME: ${{ vars.AZURE_WEB_APP_NAME || 'opinto-web-prod' }}
         run: |
-          RG="${{ vars.AZURE_RESOURCE_GROUP }}"
-          REPO_LOWER="${{ needs.build-and-publish.outputs.repo_lower }}"
-          TAG="${{ needs.build-and-publish.outputs.image_tag }}"
-          az containerapp update --name "${{ vars.AZURE_API_APP_NAME || 'opinto-api-prod' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-api:${TAG}"
-          az containerapp update --name "${{ vars.AZURE_WORKER_APP_NAME || 'opinto-worker-prod' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-worker:${TAG}"
-          az containerapp update --name "${{ vars.AZURE_WEB_APP_NAME || 'opinto-web-prod' }}" --resource-group "$RG" --image "${REGISTRY}/${REPO_LOWER}-web:${TAG}"
+          az containerapp update --name "$API_APP_NAME" --resource-group "$AZURE_RG" --image "${REGISTRY}/${REPO_LOWER}-api:${IMAGE_TAG}"
+          az containerapp update --name "$WORKER_APP_NAME" --resource-group "$AZURE_RG" --image "${REGISTRY}/${REPO_LOWER}-worker:${IMAGE_TAG}"
+          az containerapp update --name "$WEB_APP_NAME" --resource-group "$AZURE_RG" --image "${REGISTRY}/${REPO_LOWER}-web:${IMAGE_TAG}"
 
       - name: Verify production health check
         if: vars.PRODUCTION_API_HEALTH_URL != ''
+        env:
+          HEALTH_URL: ${{ vars.PRODUCTION_API_HEALTH_URL }}
         run: |
-          curl --fail --silent --show-error --retry 8 --retry-delay 5 "${{ vars.PRODUCTION_API_HEALTH_URL }}"
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 -- "$HEALTH_URL"

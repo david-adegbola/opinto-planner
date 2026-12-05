@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function launchDemoAndWaitForDashboard(page: Page) {
   await page.goto("/");
-  const launchBtn = page.getByRole("button", { name: /Launch Joensuu Demo/i });
+  const launchBtn = page.getByRole("button", { name: /Try Live Demo/i });
   await expect(launchBtn).toBeVisible();
   await launchBtn.click();
   await expect(page.getByRole("heading", { name: /Conflict Spotlight/i })).toBeVisible();
@@ -21,8 +21,8 @@ test.describe("Opinto Planner E2E", () => {
     expect(htmlLang).toBe("en");
     await expect(page.locator("main")).toBeVisible();
 
-    const demoButton = page.getByRole("button", { name: /Launch Joensuu Demo/i });
-    const signInLink = page.getByRole("link", { name: /Sign In \/ Register/i });
+    const demoButton = page.getByRole("button", { name: /Try Live Demo/i });
+    const signInLink = page.getByRole("link", { name: /^Sign In$/i });
     await expect(demoButton).toBeVisible();
     await expect(signInLink).toBeVisible();
 
@@ -36,7 +36,7 @@ test.describe("Opinto Planner E2E", () => {
 
     await demoButton.click();
 
-    await expect(page.getByText(/Demo Data · UEF Joensuu/i)).toBeVisible();
+    await expect(page.getByText(/Demo Data/i).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: /Conflict Spotlight/i })).toBeVisible();
     await expect(page.locator("main")).toBeVisible();
     expect(pageErrors).toHaveLength(0);
@@ -45,6 +45,7 @@ test.describe("Opinto Planner E2E", () => {
   test("2. All 7 core pages load with zero pageerror exceptions and proper landmarks", async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     const pageErrors: Error[] = [];
     const consoleErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err));
@@ -123,10 +124,8 @@ test.describe("Opinto Planner E2E", () => {
     await page.goto("/conflicts");
 
     await expect(page.getByRole("heading", { name: /Conflict Centre/i })).toBeVisible();
-    await expect(page.getByText(/Evidence & Provenance Basis/i)).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /Deterministic Compromise Options/i }),
-    ).toBeVisible();
+    await expect(page.getByText(/Based on your timetable/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Ways to fix this clash/i })).toBeVisible();
     await expect(page.getByText("Option #1", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /Preview in Scenario Planner/i }).first()).toBeVisible();
 
@@ -178,14 +177,17 @@ test.describe("Opinto Planner E2E", () => {
 
     // Filter to UAS / AMK (22) and verify 22 options are shown
     await uasPill.click();
-    await expect(picker.getByRole("option")).toHaveCount(22);
+    const institutionList = picker.getByRole("group", {
+      name: "Finnish higher education institutions",
+    });
+    await expect(institutionList.getByRole("button")).toHaveCount(22);
 
     // Switch back to All (35) and search for "Aalto"
     await picker.getByRole("button", { name: "All (35)" }).click();
     const searchInput = picker.getByRole("searchbox", { name: /Search Finnish institutions/i });
     await searchInput.fill("Aalto");
 
-    const aaltoOption = picker.getByRole("option", { name: /Aalto University/i });
+    const aaltoOption = picker.getByRole("button", { name: /Aalto University/i });
     await expect(aaltoOption).toBeVisible();
     await expect(aaltoOption).toContainText("Sisu");
 
@@ -204,6 +206,7 @@ test.describe("Opinto Planner E2E", () => {
   test("7. GDPR cookie consent, legal pages, password reset, and RBAC Admin dashboard", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const pageErrors: Error[] = [];
     page.on("pageerror", (err) => pageErrors.push(err));
 

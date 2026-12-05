@@ -87,15 +87,17 @@ export function LandingPage() {
               <span>Get Started Free</span>
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
-            <button
-              type="button"
-              disabled={loadingDemo}
-              onClick={() => void handleDemo()}
-              className="btn-secondary px-6 py-3 text-sm"
-            >
-              <Sparkles aria-hidden="true" className="h-4 w-4 text-major-accent" />
-              <span>{loadingDemo ? "Loading Demo…" : "Try Live Demo"}</span>
-            </button>
+            {process.env.NODE_ENV !== "production" && (
+              <button
+                type="button"
+                disabled={loadingDemo}
+                onClick={() => void handleDemo()}
+                className="btn-secondary px-6 py-3 text-sm"
+              >
+                <Sparkles aria-hidden="true" className="h-4 w-4 text-major-accent" />
+                <span>{loadingDemo ? "Loading Demo…" : "Try Live Demo"}</span>
+              </button>
+            )}
           </div>
 
           <p className="mt-5 text-xs text-text-secondary">
