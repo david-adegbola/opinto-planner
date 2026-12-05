@@ -288,7 +288,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="mt-2 text-[11px] text-text-secondary">
               Developed by{" "}
               <a
-                href="https://github.com/david-adegbola"
+                href="https://dmadegbola.me"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-text-primary underline decoration-border-default decoration-from-font underline-offset-4"

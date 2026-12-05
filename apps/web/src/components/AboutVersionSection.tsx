@@ -98,7 +98,7 @@ export function AboutVersionSection() {
           <p className="mt-1.5 text-[11px] text-text-secondary">
             Developed by{" "}
             <a
-              href="https://github.com/david-adegbola"
+              href="https://dmadegbola.me"
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-text-primary underline decoration-border-default underline-offset-2 transition hover:text-major-accent hover:decoration-major-accent"

@@ -173,7 +173,7 @@ export function LandingPage() {
             <span>
               Developed by{" "}
               <a
-                href="https://github.com/david-adegbola"
+                href="https://dmadegbola.me"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-text-primary underline decoration-border-default decoration-from-font underline-offset-4 transition hover:text-major-accent hover:decoration-major-accent"
