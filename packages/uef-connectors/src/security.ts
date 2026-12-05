@@ -293,7 +293,18 @@ export interface FetchIcsOptions {
 
 function createPinnedAgent(address: string, family: number): Agent {
   return new Agent({
-    lookup: (_hostname, _options, callback) => callback(null, address, family),
+    lookup: (_hostname, options, callback) => {
+      if (typeof options === "object" && options !== null && options.all) {
+        (
+          callback as (
+            err: NodeJS.ErrnoException | null,
+            addresses: Array<{ address: string; family: number }>,
+          ) => void
+        )(null, [{ address, family }]);
+        return;
+      }
+      callback(null, address, family);
+    },
   });
 }
 
@@ -313,7 +324,7 @@ function requestPinned(
         signal,
         headers: {
           Accept: "text/calendar, text/plain;q=0.9, */*;q=0.1",
-          "User-Agent": "UEF-Course-Planner/0.1 (+https://uef.fi)",
+          "User-Agent": "Opinto-Planner/1.2 (+https://useopinto.tech)",
         },
       },
       (incoming) => {
