@@ -106,6 +106,7 @@ function SettingsContent() {
   const [icsFilename, setIcsFilename] = useState<string | null>(null);
   const [icsPreview, setIcsPreview] = useState<ImportIcsPreviewResult | null>(null);
   const [importingIcs, setImportingIcs] = useState(false);
+  const [isDraggingIcs, setIsDraggingIcs] = useState(false);
 
   // Local campus buffer preferences
   const [sameCampusBuffer, setSameCampusBuffer] = useState(15);
@@ -248,11 +249,15 @@ function SettingsContent() {
     }
   }
 
-  async function handleIcsFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    // Reset input value so re-selecting the same file still fires onChange
-    e.target.value = "";
-    if (!file) return;
+  async function processIcsFile(file: File) {
+    const isIcs =
+      file.name.toLowerCase().endsWith(".ics") ||
+      file.type === "text/calendar" ||
+      file.type === "application/ics";
+    if (!isIcs) {
+      pushToast("error", "Please drop or select a valid .ics calendar file.");
+      return;
+    }
     setImportingIcs(true);
     try {
       const text = await file.text();
@@ -274,6 +279,36 @@ function SettingsContent() {
     } finally {
       setImportingIcs(false);
     }
+  }
+
+  async function handleIcsFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Reset input value so re-selecting the same file still fires onChange
+    e.target.value = "";
+    if (!file) return;
+    await processIcsFile(file);
+  }
+
+  function handleIcsDragOver(e: React.DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDraggingIcs) setIsDraggingIcs(true);
+  }
+
+  function handleIcsDragLeave(e: React.DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setIsDraggingIcs(false);
+  }
+
+  async function handleIcsDrop(e: React.DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingIcs(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await processIcsFile(file);
   }
 
   async function handleConfirmIcsImport() {
@@ -560,18 +595,32 @@ function SettingsContent() {
           {/* 2. Upload .ics File with Preview */}
           <section className="bento-card p-6">
             <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary">
-              <Upload className="h-5 w-5 text-major-accent" />
-              Import `.ics` File
+              <Upload aria-hidden="true" className="h-5 w-5 text-major-accent" />
+              Import .ics File
             </h2>
             <p className="mt-1 text-xs text-text-secondary">
-              Upload a downloaded Sisu, Lukkarikone, TimeEdit, or Moodle `.ics` file. Preview parsed
-              events before committing.
+              Drag and drop or choose a downloaded Sisu, Lukkarikone, TimeEdit, or Moodle .ics file
+              to preview events before importing.
             </p>
 
-            <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed border-border-default bg-subtle/40 p-5 text-center transition hover:border-major-accent/50">
-              <Upload className="h-6 w-6 text-major-accent" />
+            <label
+              onDragEnter={handleIcsDragOver}
+              onDragOver={handleIcsDragOver}
+              onDragLeave={handleIcsDragLeave}
+              onDrop={(e) => void handleIcsDrop(e)}
+              className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed p-5 text-center transition ${
+                isDraggingIcs
+                  ? "border-major-accent bg-major-bg/70"
+                  : "border-border-default bg-subtle/40 hover:border-major-accent/50"
+              }`}
+            >
+              <Upload aria-hidden="true" className="h-6 w-6 text-major-accent" />
               <span className="mt-2 text-xs font-semibold text-text-primary">
-                {icsFilename ? `Selected: ${icsFilename}` : "Choose an .ics calendar file"}
+                {isDraggingIcs
+                  ? "Drop your .ics calendar file here"
+                  : icsFilename
+                    ? `Selected: ${icsFilename}`
+                    : "Drag & drop an .ics file here, or click to browse"}
               </span>
               <span className="mt-0.5 text-[11px] text-text-secondary">
                 Works with .ics files from Peppi, Sisu, TimeEdit, and Moodle
