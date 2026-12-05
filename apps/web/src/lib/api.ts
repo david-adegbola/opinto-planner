@@ -219,6 +219,14 @@ export interface UpdateCoursePayload {
   remoteSource?: SourceType;
 }
 
+export interface UploadedIcsImportDto {
+  sourceRef: string;
+  label: string;
+  coursesCount: number;
+  sessionsCount: number;
+  importedAt: string | null;
+}
+
 export interface FeedPreviewCourse {
   code: string;
   title: string;
@@ -588,6 +596,28 @@ export const api = {
     return request<ImportIcsPreviewResult>("/api/feeds/import-ics", {
       method: "POST",
       body: JSON.stringify(payload),
+    });
+  },
+
+  async listUploadedImports(): Promise<UploadedIcsImportDto[]> {
+    const res = await request<{ imports: UploadedIcsImportDto[] }>("/api/feeds/imports");
+    return res.imports;
+  },
+
+  async deleteUploadedImport(sourceRef: string): Promise<{
+    ok: boolean;
+    sourceRef: string;
+    deletedCoursesCount: number;
+    deletedSessionsCount: number;
+  }> {
+    return request<{
+      ok: boolean;
+      sourceRef: string;
+      deletedCoursesCount: number;
+      deletedSessionsCount: number;
+    }>("/api/feeds/imports", {
+      method: "DELETE",
+      body: JSON.stringify({ sourceRef }),
     });
   },
 

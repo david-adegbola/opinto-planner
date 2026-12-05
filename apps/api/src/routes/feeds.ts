@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import crypto from "node:crypto";
+import { and, desc, eq, inArray, like } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -65,8 +66,20 @@ const ImportIcsBodySchema = z.object({
     .min(10)
     .max(5 * 1024 * 1024),
   provider: CalendarFeedProviderSchema.optional().default("uef_lukkarikone"),
+  label: z.string().trim().min(1).max(120).optional(),
   dryRun: z.boolean().optional().default(false),
   selectedCourseCodes: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
+});
+
+const DeleteImportBodySchema = z.object({
+  sourceRef: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((v) => v.startsWith("ics-upload:"), {
+      message: "Invalid imported calendar reference.",
+    }),
 });
 
 export interface FeedRoutesDeps {
@@ -418,6 +431,128 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
     };
   });
 
+  app.get("/api/feeds/imports", { preHandler: requireAuth }, async (request) => {
+    const userId = request.authUser!.id;
+    const importedCourses = await db
+      .select({
+        id: courses.id,
+        sourceRef: courses.sourceRef,
+        lastSyncedAt: courses.lastSyncedAt,
+      })
+      .from(courses)
+      .where(
+        and(
+          eq(courses.userId, userId),
+          eq(courses.sourceType, "ics_import"),
+          like(courses.sourceRef, "ics-upload:%"),
+        ),
+      );
+
+    if (importedCourses.length === 0) {
+      return { imports: [] };
+    }
+
+    const courseIds = importedCourses.map((c) => c.id);
+    const importedSessions = await db
+      .select({ courseId: teachingSessions.courseId })
+      .from(teachingSessions)
+      .where(inArray(teachingSessions.courseId, courseIds));
+
+    const sessionsByCourse = new Map<string, number>();
+    for (const s of importedSessions) {
+      sessionsByCourse.set(s.courseId, (sessionsByCourse.get(s.courseId) ?? 0) + 1);
+    }
+
+    const batches = new Map<
+      string,
+      {
+        sourceRef: string;
+        label: string;
+        coursesCount: number;
+        sessionsCount: number;
+        importedAt: string | null;
+      }
+    >();
+
+    for (const c of importedCourses) {
+      const ref = c.sourceRef ?? "ics-upload:imported";
+      const existing = batches.get(ref);
+      const parts = ref.split(":");
+      const label =
+        parts.length >= 3 ? parts.slice(2).join(":") : parts[1] || "Uploaded .ics Calendar";
+      const iso = c.lastSyncedAt ? c.lastSyncedAt.toISOString() : null;
+      if (existing) {
+        existing.coursesCount += 1;
+        existing.sessionsCount += sessionsByCourse.get(c.id) ?? 0;
+        if (iso && (!existing.importedAt || iso > existing.importedAt)) {
+          existing.importedAt = iso;
+        }
+      } else {
+        batches.set(ref, {
+          sourceRef: ref,
+          label,
+          coursesCount: 1,
+          sessionsCount: sessionsByCourse.get(c.id) ?? 0,
+          importedAt: iso,
+        });
+      }
+    }
+
+    const sorted = Array.from(batches.values()).sort((a, b) =>
+      (b.importedAt ?? "").localeCompare(a.importedAt ?? ""),
+    );
+    return { imports: sorted };
+  });
+
+  app.delete("/api/feeds/imports", { preHandler: requireAuth }, async (request) => {
+    const userId = request.authUser!.id;
+    const { sourceRef } = DeleteImportBodySchema.parse(request.body);
+
+    const result = await db.transaction(async (tx) => {
+      const batchCourses = await tx
+        .select({ id: courses.id })
+        .from(courses)
+        .where(
+          and(
+            eq(courses.userId, userId),
+            eq(courses.sourceType, "ics_import"),
+            eq(courses.sourceRef, sourceRef),
+          ),
+        );
+
+      const batchCourseIds = batchCourses.map((c) => c.id);
+      let deletedSessionsCount = 0;
+      let deletedCoursesCount = 0;
+
+      const batchGroups = await tx
+        .select({ id: teachingGroups.id })
+        .from(teachingGroups)
+        .where(eq(teachingGroups.sourceRef, sourceRef));
+      const batchGroupIds = batchGroups.map((g) => g.id);
+
+      if (batchGroupIds.length > 0) {
+        const delSessions = await tx
+          .delete(teachingSessions)
+          .where(inArray(teachingSessions.teachingGroupId, batchGroupIds))
+          .returning({ id: teachingSessions.id });
+        deletedSessionsCount += delSessions.length;
+        await tx.delete(teachingGroups).where(inArray(teachingGroups.id, batchGroupIds));
+      }
+
+      if (batchCourseIds.length > 0) {
+        const delCourses = await tx
+          .delete(courses)
+          .where(and(eq(courses.userId, userId), inArray(courses.id, batchCourseIds)))
+          .returning({ id: courses.id });
+        deletedCoursesCount = delCourses.length;
+      }
+
+      return { deletedCoursesCount, deletedSessionsCount };
+    });
+
+    return { ok: true, sourceRef, ...result };
+  });
+
   app.post("/api/feeds/import-ics", { preHandler: requireAuth }, async (request, reply) => {
     const userId = request.authUser!.id;
     const body = ImportIcsBodySchema.parse(request.body);
@@ -438,13 +573,18 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
       provider: body.provider,
     });
 
+    const cleanLabel = (body.label ?? "Uploaded .ics").replace(/[\r\n]/g, " ").trim();
+    const uploadSourceRef = body.dryRun
+      ? `ics-upload:${body.provider}`
+      : `ics-upload:${crypto.randomBytes(4).toString("hex")}:${cleanLabel}`;
+
     let parsed;
     try {
       parsed = adapter.parseIcs(body.icsContent, {
         institutionId: effectiveInstitutionId,
         provider: body.provider,
         sourceType: "ics_import",
-        sourceRef: `ics-upload:${body.provider}`,
+        sourceRef: uploadSourceRef,
       });
     } catch (err) {
       return reply.code(400).send({
@@ -560,7 +700,7 @@ export async function registerFeedRoutes(app: FastifyInstance, deps: FeedRoutesD
               isRequiredComponent: true,
               componentSlot: s.componentSlot,
               sourceType: "ics_import",
-              sourceRef: `ics-upload:${body.provider}`,
+              sourceRef: uploadSourceRef,
             })
             .returning();
 

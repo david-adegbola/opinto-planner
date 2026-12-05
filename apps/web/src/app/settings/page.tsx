@@ -9,7 +9,6 @@ import {
 } from "@uef-planner/domain";
 import {
   Building2,
-  CheckCircle2,
   Link2,
   RefreshCw,
   RotateCcw,
@@ -26,8 +25,13 @@ import { InstitutionPicker, getPlatformBadgeLabel } from "@/components/Instituti
 import { AccountSecuritySection } from "@/components/AccountSecuritySection";
 import { AboutVersionSection } from "@/components/AboutVersionSection";
 import { FeedCourseReviewModal } from "@/components/FeedCourseReviewModal";
-import { api, type FeedPreviewResult, type ImportIcsPreviewResult } from "@/lib/api";
-import { formatRelativeTime, formatShortDate, formatTimeRange } from "@/lib/format";
+import {
+  api,
+  type FeedPreviewCourse,
+  type FeedPreviewResult,
+  type UploadedIcsImportDto,
+} from "@/lib/api";
+import { formatRelativeTime } from "@/lib/format";
 
 export default function SettingsPage() {
   return (
@@ -101,12 +105,26 @@ function SettingsContent() {
     setProvider(normalizedDefaultProvider);
   }, [normalizedDefaultProvider]);
 
-  // .ics upload preview
-  const [icsContent, setIcsContent] = useState<string | null>(null);
-  const [icsFilename, setIcsFilename] = useState<string | null>(null);
-  const [icsPreview, setIcsPreview] = useState<ImportIcsPreviewResult | null>(null);
+  // .ics upload preview + uploaded calendar history
+  const [icsReview, setIcsReview] = useState<{
+    filename: string;
+    icsContent: string;
+    courses: FeedPreviewCourse[];
+    sessionsCount: number;
+    warnings: string[];
+  } | null>(null);
   const [importingIcs, setImportingIcs] = useState(false);
   const [isDraggingIcs, setIsDraggingIcs] = useState(false);
+  const [uploadedImports, setUploadedImports] = useState<UploadedIcsImportDto[]>([]);
+  const [deletingImportRef, setDeletingImportRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    api
+      .listUploadedImports()
+      .then((list) => setUploadedImports(list))
+      .catch(() => undefined);
+  }, [user]);
 
   // Local campus buffer preferences
   const [sameCampusBuffer, setSameCampusBuffer] = useState(15);
@@ -261,8 +279,6 @@ function SettingsContent() {
     setImportingIcs(true);
     try {
       const text = await file.text();
-      setIcsFilename(file.name);
-      setIcsContent(text);
       const semesterId = await ensureActiveSemesterId();
       const preview = await api.importIcs({
         semesterId,
@@ -272,10 +288,49 @@ function SettingsContent() {
         label: file.name,
         dryRun: true,
       });
-      setIcsPreview(preview);
+
+      const sessionMetaByCode = new Map<
+        string,
+        { count: number; firstAt: string | null; lastAt: string | null }
+      >();
+      for (const s of preview.sessions ?? []) {
+        const key = s.courseCode.trim().toUpperCase();
+        const prev = sessionMetaByCode.get(key) ?? { count: 0, firstAt: null, lastAt: null };
+        prev.count += 1;
+        if (!prev.firstAt || s.startAt < prev.firstAt) prev.firstAt = s.startAt;
+        if (!prev.lastAt || s.endAt > prev.lastAt) prev.lastAt = s.endAt;
+        sessionMetaByCode.set(key, prev);
+      }
+
+      const reviewCourses: FeedPreviewCourse[] = (preview.courses ?? [])
+        .map((c) => {
+          const meta = sessionMetaByCode.get(c.code.trim().toUpperCase());
+          return {
+            code: c.code,
+            title: c.title,
+            campus: c.campus,
+            sessionsCount: meta?.count ?? 0,
+            estimatedEcts: 5,
+            firstSessionAt: meta?.firstAt ?? null,
+            lastSessionAt: meta?.lastAt ?? null,
+          };
+        })
+        .sort((a, b) => b.sessionsCount - a.sessionsCount || a.code.localeCompare(b.code));
+
+      if (reviewCourses.length === 0) {
+        pushToast("error", "No courses or sessions were found in this .ics file.");
+        return;
+      }
+
+      setIcsReview({
+        filename: file.name,
+        icsContent: text,
+        courses: reviewCourses,
+        sessionsCount: preview.sessionsCount ?? preview.sessions?.length ?? 0,
+        warnings: preview.warnings ?? [],
+      });
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Could not parse .ics file.");
-      setIcsPreview(null);
     } finally {
       setImportingIcs(false);
     }
@@ -311,8 +366,8 @@ function SettingsContent() {
     await processIcsFile(file);
   }
 
-  async function handleConfirmIcsImport() {
-    if (!icsContent) return;
+  async function handleConfirmIcsImport(selectedCourseCodes: string[]) {
+    if (!icsReview) return;
     setImportingIcs(true);
     try {
       const semesterId = await ensureActiveSemesterId();
@@ -320,22 +375,43 @@ function SettingsContent() {
         semesterId,
         institutionId: selectedInstitution.id,
         provider,
-        icsContent,
-        label: icsFilename ?? "Uploaded .ics",
+        icsContent: icsReview.icsContent,
+        label: icsReview.filename,
         dryRun: false,
+        selectedCourseCodes,
       });
-      setIcsContent(null);
-      setIcsFilename(null);
-      setIcsPreview(null);
+      setIcsReview(null);
       await refreshAll();
+      const nextImports = await api.listUploadedImports().catch(() => uploadedImports);
+      setUploadedImports(nextImports);
       pushToast(
         "success",
-        `Imported ${result.sessionsCreated ?? result.sessionsCount ?? result.eventsFound ?? 0} sessions into your semester.`,
+        `Imported ${result.sessionsCreated ?? result.sessionsCount ?? 0} sessions (${selectedCourseCodes.length} ${selectedCourseCodes.length === 1 ? "course" : "courses"}) into your schedule.`,
       );
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Import failed.");
     } finally {
       setImportingIcs(false);
+    }
+  }
+
+  async function handleDeleteUploadedImport(sourceRef: string, importLabel: string) {
+    setDeletingImportRef(sourceRef);
+    try {
+      const res = await api.deleteUploadedImport(sourceRef);
+      setUploadedImports((prev) => prev.filter((item) => item.sourceRef !== sourceRef));
+      await refreshAll();
+      pushToast(
+        "info",
+        `Removed "${importLabel}" (${res.deletedSessionsCount} sessions, ${res.deletedCoursesCount} courses).`,
+      );
+    } catch (err) {
+      pushToast(
+        "error",
+        err instanceof Error ? err.message : "Could not remove imported calendar.",
+      );
+    } finally {
+      setDeletingImportRef(null);
     }
   }
 
@@ -616,10 +692,10 @@ function SettingsContent() {
             >
               <Upload aria-hidden="true" className="h-6 w-6 text-major-accent" />
               <span className="mt-2 text-xs font-semibold text-text-primary">
-                {isDraggingIcs
-                  ? "Drop your .ics calendar file here"
-                  : icsFilename
-                    ? `Selected: ${icsFilename}`
+                {importingIcs
+                  ? "Reading .ics file…"
+                  : isDraggingIcs
+                    ? "Drop your .ics calendar file here"
                     : "Drag & drop an .ics file here, or click to browse"}
               </span>
               <span className="mt-0.5 text-[11px] text-text-secondary">
@@ -633,46 +709,33 @@ function SettingsContent() {
               />
             </label>
 
-            {icsPreview && (
-              <div className="mt-4 rounded-[14px] border border-resolved/30 bg-resolved-bg/50 p-4 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-resolved">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Preview Ready: {icsPreview.sessionsCount ?? icsPreview.eventsFound ?? 0} events
-                  detected ({icsPreview.coursesCount ?? icsPreview.courses?.length ?? 0} courses)
-                </div>
-                {icsPreview.previewEvents && icsPreview.previewEvents.length > 0 && (
-                  <ul className="mt-2 space-y-1 text-[11px] text-text-primary">
-                    {icsPreview.previewEvents.slice(0, 4).map((ev, i) => (
-                      <li key={i} className="truncate">
-                        <span className="font-metric font-semibold">
-                          {formatShortDate(ev.startAt)} {formatTimeRange(ev.startAt, ev.endAt)}
-                        </span>{" "}
-                        · {ev.summary}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="mt-3 flex gap-2">
-                  <button
-                    type="button"
-                    disabled={importingIcs}
-                    onClick={() => void handleConfirmIcsImport()}
-                    className="btn-primary text-xs"
+            {uploadedImports.length > 0 && (
+              <div className="mt-4 space-y-2 border-t border-border-default pt-4">
+                <div className="text-xs font-bold text-text-primary">Imported .ics Calendars</div>
+                {uploadedImports.map((imp) => (
+                  <div
+                    key={imp.sourceRef}
+                    className="flex items-center justify-between gap-2 rounded-[12px] border border-border-default bg-canvas px-3 py-2.5 text-xs"
                   >
-                    {importingIcs ? "Importing…" : "Confirm & Import"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIcsPreview(null);
-                      setIcsContent(null);
-                      setIcsFilename(null);
-                    }}
-                    className="btn-secondary text-xs"
-                  >
-                    Cancel
-                  </button>
-                </div>
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-text-primary">{imp.label}</div>
+                      <div className="font-metric text-[11px] text-text-secondary">
+                        {imp.coursesCount} {imp.coursesCount === 1 ? "course" : "courses"} ·{" "}
+                        {imp.sessionsCount} {imp.sessionsCount === 1 ? "session" : "sessions"}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={deletingImportRef === imp.sourceRef}
+                      onClick={() => void handleDeleteUploadedImport(imp.sourceRef, imp.label)}
+                      aria-label={`Remove ${imp.label} from schedule`}
+                      title="Delete imported calendar from schedule"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-critical/25 bg-critical-bg text-critical transition hover:opacity-85 disabled:opacity-50"
+                    >
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </section>
@@ -768,6 +831,17 @@ function SettingsContent() {
         submitting={addingFeed}
         onCancel={() => setFeedPreview(null)}
         onConfirm={(codes) => void handleConfirmAddFeed(codes)}
+      />
+
+      <FeedCourseReviewModal
+        open={Boolean(icsReview)}
+        feedLabel={icsReview?.filename ?? ""}
+        courses={icsReview?.courses ?? []}
+        totalSessionsCount={icsReview?.sessionsCount ?? 0}
+        warnings={icsReview?.warnings ?? []}
+        submitting={importingIcs}
+        onCancel={() => setIcsReview(null)}
+        onConfirm={(codes) => void handleConfirmIcsImport(codes)}
       />
     </div>
   );
